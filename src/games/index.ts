@@ -1,12 +1,17 @@
 import type { BaseGameState, Game } from "./core/types";
 import { mickeyMouse } from "./mickey-mouse/rules";
+import { x01301, x01301Straight, x01501, x01501Straight } from "./x01/rules";
 
 /**
- * Register over spill. Nye spill (501, 301, Around the Clock) legges til her
+ * Register over spill. Nye spill (f.eks. Around the Clock) legges til her
  * med egen regelmodul + egen visningskomponent i src/components/games.
  */
 export const GAMES = {
   "mickey-mouse": mickeyMouse,
+  "x01-501": x01501,
+  "x01-301": x01301,
+  "x01-501-rett": x01501Straight,
+  "x01-301-rett": x01301Straight,
 } as const;
 
 export type GameType = keyof typeof GAMES;

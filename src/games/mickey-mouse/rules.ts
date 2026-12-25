@@ -122,6 +122,7 @@ export const mickeyMouse: Game<MickeyState> = {
   type: "mickey-mouse",
   name: "Mickey Mouse",
   description: "Lukk 20 til 15, Dobbel, Trippel og Bull med tre treff hver. Første lag som lukker alt, vinner.",
+  scoring: "marks",
   minTeams: 2,
   maxTeams: 8,
   dartsPerTurn: 3,

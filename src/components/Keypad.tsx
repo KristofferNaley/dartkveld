@@ -21,7 +21,7 @@ function choices(field: number, mult: 2 | 3): { label: string; hint: string; dar
   ];
 }
 
-const key =
+export const keyClass =
   "tabular h-16 rounded-xl border border-line bg-panel-2 text-2xl font-black active:bg-accent active:text-accent-ink disabled:opacity-30 sm:h-20 sm:text-3xl";
 
 /**
@@ -29,19 +29,7 @@ const key =
  * tilbake til Single etter hvert kast. Dobbel og trippel på 15–20 gir et ekstra valg:
  * skal pila telle på tallet eller på Dobbel-/Trippel-feltet?
  */
-export function Keypad({
-  disabled,
-  dartsLeft,
-  canUndo,
-  onDarts,
-  onUndo,
-}: {
-  disabled: boolean;
-  dartsLeft: number;
-  canUndo: boolean;
-  onDarts: (darts: Dart[]) => void;
-  onUndo: () => void;
-}) {
+export function Keypad({ disabled, dartsLeft, canUndo, onDarts, onUndo }: KeypadProps) {
   const [mult, setMult] = useState<Multiplier>(1);
   const [other, setOther] = useState(false);
   const [pending, setPending] = useState<{ field: number; mult: 2 | 3 } | null>(null);
@@ -64,33 +52,15 @@ export function Keypad({
 
   return (
     <div className="touch-pad space-y-2.5">
-      <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="Ring">
-        {([1, 2, 3] as Multiplier[]).map((m) => (
-          <button
-            key={m}
-            type="button"
-            role="radio"
-            aria-checked={mult === m}
-            disabled={disabled}
-            onClick={() => {
-              setMult(m === mult ? 1 : m);
-              setOther(false);
-              setPending(null);
-            }}
-            className={`h-14 rounded-xl border-2 text-lg font-bold transition disabled:opacity-40 ${
-              mult === m
-                ? m === 1
-                  ? "border-white bg-white text-bg"
-                  : m === 2
-                    ? "border-ok bg-ok text-bg"
-                    : "border-danger bg-danger text-white"
-                : "border-line bg-panel-2 text-white"
-            }`}
-          >
-            {MULT_LABEL[m]}
-          </button>
-        ))}
-      </div>
+      <RingToggle
+        mult={mult}
+        disabled={disabled}
+        onChange={(m) => {
+          setMult(m);
+          setOther(false);
+          setPending(null);
+        }}
+      />
 
       {pending ? (
         <div className="space-y-2.5 rounded-2xl border border-line bg-panel p-3" role="group" aria-label="Hva skal pila telle på?">
@@ -100,7 +70,7 @@ export function Keypad({
           </p>
           <div className="grid gap-2">
             {choices(pending.field, pending.mult).map((c) => (
-              <button key={c.label} type="button" className={`${key} !h-auto py-3 text-xl sm:text-2xl`} onClick={() => send(c.dart)}>
+              <button key={c.label} type="button" className={`${keyClass} !h-auto py-3 text-xl sm:text-2xl`} onClick={() => send(c.dart)}>
                 {c.label}
                 <span className="block text-sm font-semibold text-muted">{c.hint}</span>
               </button>
@@ -117,7 +87,7 @@ export function Keypad({
           </p>
           <div className="grid grid-cols-5 gap-2">
             {OTHER_NUMBERS.map((n) => (
-              <button key={n} type="button" disabled={disabled} onClick={() => pickNumber(n)} className={`${key} !h-14 !text-xl`}>
+              <button key={n} type="button" disabled={disabled} onClick={() => pickNumber(n)} className={`${keyClass} !h-14 !text-xl`}>
                 {label(n)}
               </button>
             ))}
@@ -129,7 +99,7 @@ export function Keypad({
       ) : (
         <div className="grid grid-cols-3 gap-2">
           {MAIN_NUMBERS.map((n) => (
-            <button key={n} type="button" disabled={disabled} onClick={() => pickNumber(n)} className={key}>
+            <button key={n} type="button" disabled={disabled} onClick={() => pickNumber(n)} className={keyClass}>
               {label(n)}
             </button>
           ))}
@@ -137,16 +107,16 @@ export function Keypad({
             type="button"
             disabled={disabled || mult === 1}
             onClick={() => setOther(true)}
-            className={`${key} !text-base sm:!text-lg`}
+            className={`${keyClass} !text-base sm:!text-lg`}
             title={mult === 1 ? "Velg Double eller Triple først" : undefined}
           >
             Annet tall
           </button>
-          <button type="button" disabled={disabled} onClick={() => send({ field: 25, multiplier: 1 })} className={`${key} !text-xl sm:!text-2xl`}>
+          <button type="button" disabled={disabled} onClick={() => send({ field: 25, multiplier: 1 })} className={`${keyClass} !text-xl sm:!text-2xl`}>
             Bull
             <span className="block text-xs font-semibold text-ok">grønn</span>
           </button>
-          <button type="button" disabled={disabled} onClick={() => send({ field: 25, multiplier: 2 })} className={`${key} !text-xl sm:!text-2xl`}>
+          <button type="button" disabled={disabled} onClick={() => send({ field: 25, multiplier: 2 })} className={`${keyClass} !text-xl sm:!text-2xl`}>
             Bullseye
             <span className="block text-xs font-semibold text-danger">rød</span>
           </button>
@@ -161,24 +131,68 @@ export function Keypad({
         </div>
       )}
 
-      <div className="grid grid-cols-2 gap-2">
+      <KeypadFooter disabled={disabled} dartsLeft={dartsLeft} canUndo={canUndo} onDarts={onDarts} onUndo={onUndo} />
+    </div>
+  );
+}
+
+export interface KeypadProps {
+  disabled: boolean;
+  dartsLeft: number;
+  canUndo: boolean;
+  onDarts: (darts: Dart[]) => void;
+  onUndo: () => void;
+}
+
+/** Single/Double/Triple. Trykk på valgt ring igjen går tilbake til Single. */
+export function RingToggle({ mult, disabled, onChange }: { mult: Multiplier; disabled: boolean; onChange: (m: Multiplier) => void }) {
+  return (
+    <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="Ring">
+      {([1, 2, 3] as Multiplier[]).map((m) => (
         <button
+          key={m}
           type="button"
-          disabled={!canUndo}
-          onClick={onUndo}
-          className="h-14 rounded-xl border border-line bg-panel text-lg font-semibold active:bg-line disabled:opacity-30"
+          role="radio"
+          aria-checked={mult === m}
+          disabled={disabled}
+          onClick={() => onChange(m === mult ? 1 : m)}
+          className={`h-14 rounded-xl border-2 text-lg font-bold transition disabled:opacity-40 ${
+            mult === m
+              ? m === 1
+                ? "border-white bg-white text-bg"
+                : m === 2
+                  ? "border-ok bg-ok text-bg"
+                  : "border-danger bg-danger text-white"
+              : "border-line bg-panel-2 text-white"
+          }`}
         >
-          ↶ Angre
+          {MULT_LABEL[m]}
         </button>
-        <button
-          type="button"
-          disabled={disabled || dartsLeft === 0}
-          onClick={() => onDarts(Array.from({ length: dartsLeft }, () => ({ field: 0, multiplier: 1 as const })))}
-          className="h-14 rounded-xl border border-line bg-panel text-lg font-semibold active:bg-line disabled:opacity-30"
-        >
-          Bom resten ({dartsLeft})
-        </button>
-      </div>
+      ))}
+    </div>
+  );
+}
+
+/** Angre og «Bom resten», felles for alle tastaturene. */
+export function KeypadFooter({ disabled, dartsLeft, canUndo, onDarts, onUndo }: KeypadProps) {
+  return (
+    <div className="grid grid-cols-2 gap-2">
+      <button
+        type="button"
+        disabled={!canUndo}
+        onClick={onUndo}
+        className="h-14 rounded-xl border border-line bg-panel text-lg font-semibold active:bg-line disabled:opacity-30"
+      >
+        ↶ Angre
+      </button>
+      <button
+        type="button"
+        disabled={disabled || dartsLeft === 0}
+        onClick={() => onDarts(Array.from({ length: dartsLeft }, () => ({ field: 0, multiplier: 1 as const })))}
+        className="h-14 rounded-xl border border-line bg-panel text-lg font-semibold active:bg-line disabled:opacity-30"
+      >
+        Bom resten ({dartsLeft})
+      </button>
     </div>
   );
 }

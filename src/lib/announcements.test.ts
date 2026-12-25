@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { replay } from "@/games/core/engine";
 import { MISS, type Dart, type MatchSetup } from "@/games/core/types";
 import { MICKEY_TARGETS, mickeyMouse } from "@/games/mickey-mouse/rules";
+import { x01301 } from "@/games/x01/rules";
 import { announcementSince, pickMessage, toneForTurn } from "./announcements";
 
 const setup: MatchSetup = {
@@ -55,5 +56,29 @@ describe("rundemeldinger", () => {
 
   it("tone uten treff og uten noe kast på skiva er roast", () => {
     expect(toneForTurn([], false)).toBe("roast");
+  });
+});
+
+describe("rundemeldinger i 501/301", () => {
+  const t20: Dart = { field: 20, multiplier: 3 };
+  const points = (darts: Dart[]) => announcementSince(replay(x01301, setup, darts), 0, 3, names, "points");
+
+  it("tonen følger poengsummen", () => {
+    expect(points([miss, miss, miss])?.tone).toBe("roast");
+    expect(points([d(20), miss, miss])?.tone).toBe("meh");
+    expect(points([d(20), d(20), d(20)])?.tone).toBe("good");
+    expect(points([t20, t20, miss])?.tone).toBe("great");
+    expect(points([t20, t20, miss])?.text).toContain("120");
+  });
+
+  it("bust meldes med en gang, også midt i runden", () => {
+    const a = points([t20, t20, t20, miss, miss, miss, t20, t20]);
+    expect(a).toMatchObject({ tone: "bust", teamIndex: 0, seq: 7 });
+  });
+
+  it("utsjekk gir vinnermelding", () => {
+    const a = points([t20, t20, t20, miss, miss, miss, t20, d(11), { field: 25, multiplier: 2 }]);
+    expect(a?.tone).toBe("win");
+    expect(a?.text).toContain("Lag A");
   });
 });

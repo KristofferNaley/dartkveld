@@ -1,6 +1,6 @@
 # Dartkveld
 
-Dart-app for vennegjengen. Før poeng på mobilen og vis tavla på TV-en (AirPlay eller nettleser). V1 har Mickey Mouse. Appen er bygget slik at 501, 301 og Around the Clock kan legges til senere.
+Dart-app for vennegjengen. Før poeng på mobilen og vis tavla på TV-en (AirPlay eller nettleser). Appen har Mickey Mouse, 501 og 301, og er bygget slik at flere spill (f.eks. Around the Clock) kan legges til.
 
 **Stack:** Next.js 16 (App Router, standalone), Better Auth (e-post og passord), PostgreSQL med Drizzle ORM, Tailwind CSS 4 og Vitest.
 
@@ -99,6 +99,7 @@ src/
   games/                 Spillregler som rene funksjoner (ingen UI/DB)
     core/                Spill-interface, tur/rotasjon, replay og angre
     mickey-mouse/        Regler og tester
+    x01/                 501 og 301
     index.ts             Register over spill
   components/games/      Tavlekomponenter per spill (kompakt + TV)
   lib/matches.ts         Kamptjeneste: lasting, kast/angre i transaksjon, deling, statistikk
@@ -135,6 +136,8 @@ src/
 
 ## Statistikk
 
+Statistikksidene gjelder foreløpig bare Mickey Mouse.
+
 `/statistikk` viser egen statistikk, `/statistikk/gjengen` viser en tabell for alle, og `/statistikk/spiller/[id]` viser en annen spiller. Alt regnes ut fra `throw`-tabellen ved hver visning, i rene funksjoner i `src/lib/stats/compute.ts` (med tester). Databasen har ingen egne statistikktabeller.
 
 - **Treff** er piler som ga minst ett merke. **Merker** er det pila ville gitt på et åpent felt: single 1, dobbel 2, trippel 3, Bull 1, Bullseye 2 (en dobbel/trippel som telte på Dobbel-/Trippel-feltet gir 1).
@@ -142,6 +145,15 @@ src/
 - **Favorittfelt** telles på tallet pila faktisk traff, uansett ring.
 - Bare registrerte brukere er med. Gjester telles ikke. Seier på lag teller for alle på laget, mens kast bare teller for den som kastet.
 - Kast etter midnatt hører til kvelden før («Kveldens beste»).
+
+## 501- og 301-regler
+
+Reglene ligger i `src/games/x01/rules.ts`, med tester ved siden av. De følger [DRA Rule Book 2026](https://www.thedra.co.uk/dra-rulebook) (6.2 og 6.3) og [WDF Playing and Tournament Rules rev. 20](https://dartswdf.com/rules) (kap. 2), sjekket desember 2026.
+
+- Rett start. Utsjekk velges per kamp: **dobbel ut** (offisiell regel, Bullseye teller som dobbel 25) eller **rett ut** (egne spilltyper, `x01-501-rett` og `x01-301-rett`).
+- Bust (mer enn man har igjen) stryker hele runden, og turen går videre med en gang. Med dobbel ut er 1 igjen og 0 uten dobbel også bust.
+- En kamp er ett leg. Best av flere leg eller sett, og dobbel inn, er ikke støttet.
+- Snittet på tavla er poeng per tre piler. En bust teller som tre piler uten poeng.
 
 ## Mickey Mouse-regler (slik de er implementert)
 

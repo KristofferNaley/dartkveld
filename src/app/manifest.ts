@@ -4,7 +4,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "Dartkveld",
     short_name: "Dartkveld",
-    description: "Poengføring for dartkvelden: Mickey Mouse, med flere spill på vei.",
+    description: "Poengføring for dartkvelden: Mickey Mouse, 501 og 301.",
     id: "/",
     start_url: "/",
     scope: "/",

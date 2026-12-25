@@ -5,7 +5,7 @@ import { appUrl } from "@/lib/url";
 export const metadata: Metadata = {
   metadataBase: new URL(appUrl()),
   title: { default: "Dartkveld", template: "%s · Dartkveld" },
-  description: "Poengføring for dartkvelden: Mickey Mouse, med flere spill på vei.",
+  description: "Poengføring for dartkvelden: Mickey Mouse, 501 og 301.",
   appleWebApp: { capable: true, title: "Dartkveld", statusBarStyle: "black-translucent" },
 };
 

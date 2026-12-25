@@ -3,7 +3,6 @@ import Link from "next/link";
 import { useState, useTransition } from "react";
 import { getGameUi } from "@/components/games/registry";
 import { AnnouncementToast } from "@/components/AnnouncementToast";
-import { Keypad } from "@/components/Keypad";
 import { SharePanel } from "@/components/SharePanel";
 import { TurnBanner } from "@/components/TurnBanner";
 import { buttonClass, ErrorText } from "@/components/ui";
@@ -27,7 +26,7 @@ export function MatchScreen({
   const [shareToken, setShareToken] = useState<string | null | undefined>(undefined);
   const [deleting, startDelete] = useTransition();
   const ui = getGameUi(match.gameType);
-  const { announcement, dismiss } = useAnnouncement(match, state, game.dartsPerTurn);
+  const { announcement, dismiss } = useAnnouncement(match, state, game);
   const token = shareToken === undefined ? confirmed.shareToken : shareToken;
   const winner = state.winnerTeamIndex !== null ? teamPlayers(match.teams[state.winnerTeamIndex]) : null;
 
@@ -58,7 +57,7 @@ export function MatchScreen({
           <TurnBanner match={match} state={state} />
           <ErrorText>{error}</ErrorText>
           {canScore ? (
-            <Keypad
+            <ui.Keypad
               disabled={state.finished}
               dartsLeft={state.finished ? 0 : game.dartsPerTurn - state.turn.dartIndex}
               canUndo={match.throws.length > 0}

@@ -1,3 +1,4 @@
+import { getGameUi } from "@/components/games/registry";
 import { formatDart } from "@/games/core/engine";
 import type { BaseGameState, LoggedDart } from "@/games/core/types";
 import { teamColor } from "@/lib/colors";
@@ -36,6 +37,7 @@ export function TurnBanner({ match, state, size = "compact" }: { match: MatchDTO
   const player = playerName(match, playerId);
   const showPlayer = player !== match.teams[teamIndex].name;
   const slots = [0, 1, 2].map((i) => darts[i]);
+  const score = getGameUi(match.gameType).turnScore?.(state);
 
   return (
     <div
@@ -50,10 +52,17 @@ export function TurnBanner({ match, state, size = "compact" }: { match: MatchDTO
         </div>
         {!tv && previous.length > 0 && (
           <div className="mt-0.5 truncate text-xs text-muted">
-            Forrige: {playerName(match, previous[0].playerId)} {previous.map((d) => formatDart(d)).join(", ")}
+            Forrige: {previous.some((d) => d.bust) && <span className="font-bold text-danger">Bust · </span>}
+            {playerName(match, previous[0].playerId)} {previous.map((d) => formatDart(d)).join(", ")}
           </div>
         )}
       </div>
+      {score !== undefined && (
+        <div className="shrink-0 text-center">
+          <div className={`tabular font-black leading-none ${tv ? "text-[clamp(1.5rem,7vh,8rem)]" : "text-3xl"}`}>{score}</div>
+          <div className={tv ? "text-[clamp(0.8rem,2vh,2rem)] text-white/70" : "text-xs text-muted"}>igjen</div>
+        </div>
+      )}
       <div className="flex gap-1.5">
         {slots.map((d, i) => (
           <div

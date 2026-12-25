@@ -61,6 +61,8 @@ export interface LoggedDart extends Dart {
   marks: number;
   /** Poeng laget fikk for dette kastet. */
   points: number;
+  /** Pila hører til en runde som ble strøket (bust i 501/301). */
+  bust?: boolean;
 }
 
 export interface BaseGameState {
@@ -86,6 +88,10 @@ export interface Game<S extends BaseGameState = BaseGameState> {
   type: string;
   name: string;
   description: string;
+  /** Hva en runde måles i: treff (Mickey Mouse) eller poeng (501/301). */
+  scoring: "marks" | "points";
+  /** Spilltypen for samme spill med «rett ut». Velges under Ny kamp og har ikke eget spillkort. */
+  straightOutType?: string;
   /** Skjult spill kan ikke velges for nye kamper (eldre regelvarianter). */
   hidden?: boolean;
   minTeams: number;

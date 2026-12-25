@@ -9,18 +9,29 @@ type User = { id: string; name: string };
 type Player = { key: string; kind: "user"; userId: string; name: string } | { key: string; kind: "guest"; name: string };
 type Team = { key: string; players: Player[] };
 
+/** Ett spillkort per spill. «Rett ut»-variantene velges med utsjekk-knappene i stedet. */
+const STRAIGHT_OUT_TYPES = new Set<string | undefined>(SELECTABLE_GAME_TYPES.map((g) => GAMES[g].straightOutType));
+const GAME_CARDS = SELECTABLE_GAME_TYPES.filter((g) => !STRAIGHT_OUT_TYPES.has(g));
+const CHECKOUTS = [
+  { straight: false, name: "Dobbel ut", hint: "Siste pil må være en dobbel eller Bullseye. Offisiell regel." },
+  { straight: true, name: "Rett ut", hint: "Hvilken som helst pil kan ta deg til 0." },
+];
+
 let counter = 0;
 const key = () => `k${++counter}`;
 
 
 export function NewMatchForm({ users, me }: { users: User[]; me: User }) {
-  const [gameType, setGameType] = useState<GameType>("mickey-mouse");
+  const [card, setCard] = useState<GameType>("mickey-mouse");
+  const [straightOut, setStraightOut] = useState(false);
   const [teams, setTeams] = useState<Team[]>(() => [
     { key: key(), players: [{ key: key(), kind: "user", userId: me.id, name: me.name }] },
     { key: key(), players: [] },
   ]);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+  const straightOutType = GAMES[card].straightOutType as GameType | undefined;
+  const gameType = straightOut && straightOutType ? straightOutType : card;
   const game = GAMES[gameType];
 
   const chosen = new Set(teams.flatMap((t) => t.players.flatMap((p) => (p.kind === "user" ? [p.userId] : []))));
@@ -48,19 +59,39 @@ export function NewMatchForm({ users, me }: { users: User[]; me: User }) {
       <Card>
         <h2 className="mb-3 font-semibold">Spill</h2>
         <div className="grid gap-2 sm:grid-cols-2">
-          {SELECTABLE_GAME_TYPES.map((g) => (
+          {GAME_CARDS.map((g) => (
             <button
               key={g}
               type="button"
-              onClick={() => setGameType(g)}
-              className={`touch-pad rounded-xl border p-4 text-left ${g === gameType ? "border-accent bg-accent/10" : "border-line bg-bg"}`}
+              onClick={() => setCard(g)}
+              className={`touch-pad rounded-xl border p-4 text-left ${g === card ? "border-accent bg-accent/10" : "border-line bg-bg"}`}
             >
               <div className="font-semibold">{GAMES[g].name}</div>
               <div className="mt-1 text-sm text-muted">{GAMES[g].description}</div>
             </button>
           ))}
-          <div className="rounded-xl border border-dashed border-line p-4 text-sm text-muted">501, 301 og Around the Clock kommer senere.</div>
+          <div className="rounded-xl border border-dashed border-line p-4 text-sm text-muted">Around the Clock kommer senere.</div>
         </div>
+        {straightOutType && (
+          <div className="mt-4">
+            <h3 className="mb-2 text-sm font-semibold">Utsjekk</h3>
+            <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Utsjekk">
+              {CHECKOUTS.map((c) => (
+                <button
+                  key={c.name}
+                  type="button"
+                  role="radio"
+                  aria-checked={straightOut === c.straight}
+                  onClick={() => setStraightOut(c.straight)}
+                  className={`touch-pad rounded-xl border p-3 text-left ${straightOut === c.straight ? "border-accent bg-accent/10" : "border-line bg-bg"}`}
+                >
+                  <div className="font-semibold">{c.name}</div>
+                  <div className="mt-1 text-sm text-muted">{c.hint}</div>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
       </Card>
 
       <div className="grid gap-4 md:grid-cols-2">

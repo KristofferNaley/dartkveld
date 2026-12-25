@@ -92,7 +92,13 @@ export default async function SharedResultPage({ params }: PageProps<"/r/[token]
                             <div className="tabular">{entry.darts.map((d) => formatDart(d)).join(" · ")}</div>
                             <div className="text-xs text-muted">
                               {match.teams[ti].players.length > 1 && `${playerName(match, entry.playerId)} · `}
-                              {entry.points > 0 ? <span className="text-ok">+{entry.points} poeng</span> : `${entry.marks} treff`}
+                              {game.scoring === "marks" ? (
+                                `${entry.marks} treff`
+                              ) : entry.bust ? (
+                                <span className="text-danger">Bust</span>
+                              ) : (
+                                `${entry.points} poeng`
+                              )}
                             </div>
                           </>
                         ) : (

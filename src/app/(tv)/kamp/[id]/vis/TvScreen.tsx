@@ -19,7 +19,7 @@ export function TvScreen({ initial, readOnly = false }: { initial: MatchDTO; rea
   const game = getGame(match.gameType);
   const ui = getGameUi(match.gameType);
   const state = useMemo(() => replay(game, setupFromMatch(match), match.throws), [game, match]);
-  const { announcement, dismiss } = useAnnouncement(match, state, game.dartsPerTurn);
+  const { announcement, dismiss } = useAnnouncement(match, state, game);
   const [chrome, setChrome] = useState(true);
 
   // Skjul knappene etter litt, vis dem igjen ved bevegelse/trykk

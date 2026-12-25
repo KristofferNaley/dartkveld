@@ -51,6 +51,34 @@ export default function HelpPage() {
             Bullseye teller ikke som Dobbel.
           </p>
         </Q>
+        <Q q="Hvordan spilles 501 og 301?">
+          <p>
+            Hvert lag starter på <strong>501</strong> eller <strong>301</strong> og teller ned til 0. Alle treff teller fra første pil. På et
+            lag bytter spillerne på, runde for runde.
+          </p>
+          <p>
+            Under <strong>Ny kamp</strong> velger dere utsjekk. Med <strong>Dobbel ut</strong> (offisiell regel) må siste pil være en dobbel
+            som gir nøyaktig 0. Bullseye (50) teller som dobbel 25, grønn Bull gjør ikke det.
+          </p>
+          <p>
+            <strong>Bust:</strong> får du mer poeng enn du har igjen, strykes hele runden. Du går tilbake til det du hadde før runden, og turen
+            går videre med en gang. Med dobbel ut er det også bust hvis du står igjen med 1, eller kommer til 0 uten dobbel.
+          </p>
+          <p>
+            Med <strong>Rett ut</strong> kan hvilken som helst pil ta deg til 0, og det er lov å stå igjen med 1.
+          </p>
+          <p>
+            Pil som spretter ut eller faller ned før den er hentet, teller ikke og kastes ikke på nytt. Før den som <strong>Bom</strong>.
+          </p>
+          <p>
+            Kast om bull hvem som starter, og sett vinneren på <strong>Lag 1</strong>. En kamp er ett leg. Spiller dere best av flere, bytter
+            dere på hvem som er Lag 1.
+          </p>
+          <p>
+            Dobbel ut følger regelverkene til DRA (2026) og World Darts Federation. På tastaturet velger du <strong>Single</strong>,{" "}
+            <strong>Double</strong> eller <strong>Triple</strong> og så tallet, på samme måte som i Mickey Mouse.
+          </p>
+        </Q>
         <Q q="Hvordan fører jeg poeng?">
           <p>
             Trykk på tallet pila traff. Bom registrerer du med <strong>Bom</strong>, og <strong>Bom resten</strong> avslutter
@@ -114,6 +142,7 @@ export default function HelpPage() {
           <p>Appen åpnes da i fullskjerm, uten adresselinje. Den må fortsatt være på nett for å lagre kast.</p>
         </Q>
         <Q q="Hva betyr tallene i statistikken?">
+          <p>Statistikksidene gjelder foreløpig bare Mickey Mouse. Kamper og seire på forsiden teller alle spill.</p>
           <p>
             <strong>Merker per runde</strong> er snittet av treff per tre piler, der en dobbel gir 2, en trippel 3 og Bullseye 2.
             <strong> Treffprosent</strong> er andelen piler som ga minst ett treff. <strong>Seiersandel</strong> er andelen

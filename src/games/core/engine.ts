@@ -73,6 +73,7 @@ export interface TeamRound {
   darts: Dart[];
   marks: number;
   points: number;
+  bust?: boolean;
 }
 
 /** Runde-for-runde-oversikt bygget fra loggen (felles for alle spill). */
@@ -92,6 +93,7 @@ export function roundsSummary(state: BaseGameState): TeamRound[][] {
     );
     entry.marks += d.marks;
     entry.points += d.points;
+    if (d.bust) entry.bust = true;
   }
   return rounds;
 }

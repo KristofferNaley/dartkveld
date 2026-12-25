@@ -7,6 +7,7 @@ const TONE_STYLE: Record<Tone, { bg: string; border: string }> = {
   meh: { bg: "#1f2937", border: "#94a3b8" },
   good: { bg: "#0b3326", border: "#34d399" },
   great: { bg: "#3a2a00", border: "#f5b301" },
+  bust: { bg: "#3b0d16", border: "#f43f5e" },
   win: { bg: "#3a2a00", border: "#f5b301" },
 };
 

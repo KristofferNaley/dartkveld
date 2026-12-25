@@ -141,6 +141,8 @@ export async function registerDarts(matchId: string, userId: string, expectedSeq
         ring: dart.ring === true,
         numberMarks: dart.ring && dart.numberMarks ? dart.numberMarks : null,
       });
+      // Runden er over (tre piler eller bust). Eventuelle flere piler i samme kall skal ikke gå til neste lag.
+      if (state.turn.dartIndex === 0) break;
     }
     if (rows.length) await tx.insert(dartThrow).values(rows);
     if (state.finished && state.winnerTeamIndex !== null) {
