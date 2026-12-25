@@ -26,7 +26,7 @@ export function AnnouncementToast({
   const tv = size === "tv";
   return (
     <div
-      className={`fixed inset-x-0 z-50 flex justify-center px-4 ${tv ? "inset-y-0 items-center bg-black/40" : "top-[calc(4rem+env(safe-area-inset-top))]"}`}
+      className={`fixed inset-x-0 z-50 flex justify-center px-4 ${tv ? "inset-y-0 items-center bg-black/40" : "top-[calc(4rem+env(safe-area-inset-top))] xl:left-64 xl:top-[calc(1rem+env(safe-area-inset-top))]"}`}
       onClick={onDismiss}
       role="status"
       aria-live="polite"

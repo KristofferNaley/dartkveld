@@ -60,3 +60,24 @@ body {
     animation: none;
   }
 }
+
+/* Menyskuffen på mindre skjermer */
+@keyframes drawer-in {
+  from {
+    transform: translateX(-100%);
+  }
+}
+
+.drawer[open] {
+  animation: drawer-in 0.2s ease-out;
+}
+
+html:has(dialog[open]) {
+  overflow: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .drawer[open] {
+    animation: none;
+  }
+}

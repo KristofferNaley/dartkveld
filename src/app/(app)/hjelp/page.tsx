@@ -93,7 +93,7 @@ export default function HelpPage() {
         <Q q="Hvordan fungerer grupper og invitasjoner?">
           <p>
             Kamper, spillere og statistikk hører til en <strong>gruppe</strong>, for eksempel vennegjengen eller jobben. Du kan være med i flere grupper og
-            bytter mellom dem øverst på siden. Historikk, ny kamp og Gjengen gjelder alltid den aktive gruppa.
+            bytter mellom dem øverst i menyen (trykk ☰ på iPad og mobil). Historikk, ny kamp og Gjengen gjelder alltid den aktive gruppa.
           </p>
           <p>
             Alle kan lage en gruppe og blir admin i den. Under <strong>Grupper</strong> finner du en <strong>invitasjonslenke</strong> du kan sende
