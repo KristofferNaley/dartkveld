@@ -38,12 +38,6 @@ export async function listAdminUsers(): Promise<AdminUserRow[]> {
   }));
 }
 
-/** Antall kamper som slettes sammen med brukeren (kamper brukeren har opprettet). */
-export async function ownedMatchCount(userId: string): Promise<number> {
-  const res = await db.execute<{ n: number }>(sql`select count(*)::int as n from match where owner_id = ${userId}`);
-  return res.rows[0]?.n ?? 0;
-}
-
 const WEEKS = 12;
 
 async function weekly(query: ReturnType<typeof sql>) {

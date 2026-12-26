@@ -1,6 +1,6 @@
 import "server-only";
 import { randomBytes } from "node:crypto";
-import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { dartThrow, groupMember, match, player, team, user } from "@/db/schema";
 import { replay } from "@/games/core/engine";
@@ -22,6 +22,8 @@ export class MatchError extends Error {
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 type Executor = typeof db | Tx;
+
+const DELETED_OWNER = "slettet bruker";
 
 export function teamNameFor(index: number): string {
   return `Lag ${index + 1}`;
@@ -53,7 +55,7 @@ async function fetchMatch(ex: Executor, where: ReturnType<typeof eq>): Promise<M
     gameType: row.gameType,
     status: row.status,
     ownerId: row.ownerId,
-    ownerName: row.owner.name,
+    ownerName: row.owner?.name ?? DELETED_OWNER,
     shareToken: row.shareToken,
     createdAt: row.createdAt.toISOString(),
     finishedAt: row.finishedAt?.toISOString() ?? null,
@@ -216,8 +218,22 @@ export async function createMatch(ownerId: string, groupId: string, input: NewMa
   });
 }
 
+/** Eieren styrer kampen. Er eieren slettet, tar gruppeadmin over. */
+function managedBy(userId: string) {
+  return or(
+    eq(match.ownerId, userId),
+    and(
+      isNull(match.ownerId),
+      inArray(
+        match.groupId,
+        db.select({ id: groupMember.groupId }).from(groupMember).where(and(eq(groupMember.userId, userId), eq(groupMember.role, "admin"))),
+      ),
+    ),
+  );
+}
+
 export async function deleteMatch(matchId: string, userId: string) {
-  const res = await db.delete(match).where(and(eq(match.id, matchId), eq(match.ownerId, userId))).returning({ id: match.id });
+  const res = await db.delete(match).where(and(eq(match.id, matchId), managedBy(userId))).returning({ id: match.id });
   if (res.length === 0) throw new MatchError(403, "Bare eieren kan slette kampen");
 }
 
@@ -225,7 +241,7 @@ export async function setSharing(matchId: string, userId: string, enabled: boole
   const res = await db
     .update(match)
     .set({ shareToken: enabled ? newShareToken() : null })
-    .where(and(eq(match.id, matchId), eq(match.ownerId, userId), eq(match.status, "finished")))
+    .where(and(eq(match.id, matchId), managedBy(userId), eq(match.status, "finished")))
     .returning({ token: match.shareToken });
   if (res.length === 0) throw new MatchError(403, "Bare eieren kan endre deling av en ferdig kamp");
   return res[0].token;
@@ -248,7 +264,7 @@ export async function listMatchesForGroup(groupId: string, userId: string, limit
   return rows.map((r) => ({
     id: r.id,
     number: r.number,
-    ownerName: r.owner.name,
+    ownerName: r.owner?.name ?? DELETED_OWNER,
     gameType: r.gameType,
     status: r.status,
     createdAt: r.createdAt,

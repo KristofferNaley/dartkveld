@@ -137,9 +137,8 @@ export const match = pgTable(
     code: text("code").notNull().unique(),
     gameType: text("game_type").notNull(),
     status: text("status", { enum: ["active", "finished"] }).notNull().default("active"),
-    ownerId: text("owner_id")
-      .notNull()
-      .references(() => user.id, { onDelete: "cascade" }),
+    // Null når den som opprettet kampen er slettet. Kampen og kastene blir stående for de andre.
+    ownerId: text("owner_id").references(() => user.id, { onDelete: "set null" }),
     shareToken: text("share_token").unique(),
     winnerTeamId: uuid("winner_team_id"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),

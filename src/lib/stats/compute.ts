@@ -271,13 +271,16 @@ export function headToHead(userId: string, users: StatUser[], matches: StatMatch
   return [...rows.values()].sort((a, b) => b.wins + b.losses - (a.wins + a.losses) || a.opponent.name.localeCompare(b.opponent.name, "nb"));
 }
 
+// Gjenbrukes: en ny formatter per kast bruker svært mye minne og tid
+const osloDay = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Oslo" });
+
 /**
  * Spillekveld: datoen i Oslo-tid, forskjøvet 6 timer så kast etter midnatt
  * hører til kvelden før.
  */
 export function eveningKey(d: Date): string {
   const shifted = new Date(d.getTime() - 6 * 60 * 60 * 1000);
-  return new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Oslo" }).format(shifted);
+  return osloDay.format(shifted);
 }
 
 export interface EveningBest {

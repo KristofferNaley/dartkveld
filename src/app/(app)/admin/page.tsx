@@ -1,5 +1,6 @@
 import { PageTitle } from "@/components/ui";
 import { usageOverview } from "@/lib/admin";
+import { requireAdmin } from "@/lib/session";
 
 export const metadata = { title: "Admin" };
 export const dynamic = "force-dynamic";
@@ -32,6 +33,8 @@ function BarChart({ title, data }: { title: string; data: { week: string; n: num
 }
 
 export default async function AdminPage() {
+  // Må sjekkes her også: siden rendres og sendes ut selv om layouten avviser brukeren
+  await requireAdmin();
   const o = await usageOverview();
   const tiles = [
     { label: "Brukere", value: o.users, hint: o.banned ? `${o.banned} sperret` : undefined },

@@ -4,7 +4,6 @@ import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { makeTempPassword } from "@/lib/admin-shared";
-import { ownedMatchCount } from "@/lib/admin";
 import { auth } from "@/lib/auth";
 import { requireAdmin } from "@/lib/session";
 
@@ -49,9 +48,4 @@ export async function deleteUserAction(userId: string): Promise<Result> {
     if (adminId === userId) return { ok: false, error: "Du kan ikke slette deg selv" };
     await auth.api.removeUser({ body: { userId }, headers: await headers() });
   });
-}
-
-export async function matchCountAction(userId: string): Promise<number> {
-  await requireAdmin();
-  return id.safeParse(userId).success ? ownedMatchCount(userId) : 0;
 }
