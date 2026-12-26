@@ -124,7 +124,7 @@ src/
 
 ### Admin
 
-`/admin` (oversikt over bruk per uke) og `/admin/brukere` (nytt midlertidig passord, sperre, slett) er bare for admin. Admin er brukere med rollen `admin`: adresser i `ADMIN_EMAILS` får den automatisk. Appen bruker Better Auth sin `admin`-utvidelse (kolonnene `role`, `banned`, `ban_reason`, `ban_expires`). Å slette en bruker sletter også kampene brukeren opprettet (bekreftelsen viser hvor mange).
+`/admin` (oversikt over bruk per uke) og `/admin/brukere` (nytt midlertidig passord, sperre, slett) er bare for admin. Admin er brukere med rollen `admin`: adresser i `ADMIN_EMAILS` får den automatisk. Appen bruker Better Auth sin `admin`-utvidelse (kolonnene `role`, `banned`, `ban_reason`, `ban_expires`). Når en bruker slettes, blir kampene stående uten eier, og gruppeadmin kan slette dem eller styre delingen. Var brukeren eneste admin i en gruppe, blir medlemmet som har vært med lengst admin.
 
 **Kampstate** lagres aldri. Den utledes alltid fra kastlisten (`throw`-tabellen) med `replay()`. Klienten og serveren bruker den samme spillmodulen. Angre er «slett siste kast». Hvert kast sendes med forventet løpenummer (`expectedSeq`), så to telefoner som fører samtidig får en konflikt (409) i stedet for doble kast.
 

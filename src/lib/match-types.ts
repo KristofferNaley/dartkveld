@@ -23,7 +23,8 @@ export interface MatchDTO {
   code: string;
   gameType: string;
   status: "active" | "finished";
-  ownerId: string;
+  /** Null når den som opprettet kampen er slettet */
+  ownerId: string | null;
   /** Navnet til den som opprettet kampen */
   ownerName: string;
   shareToken: string | null;

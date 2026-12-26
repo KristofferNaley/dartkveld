@@ -7,7 +7,7 @@ import { admin } from "better-auth/plugins";
 import { db } from "@/db";
 import * as schema from "@/db/schema";
 import { isAdminEmail, parseAdminEmails } from "./admin-shared";
-import { findInvite, joinByInvite } from "./groups";
+import { findInvite, handOverGroups, joinByInvite } from "./groups";
 import { appUrl as baseUrl } from "./url";
 
 const appUrl = baseUrl();
@@ -61,6 +61,9 @@ export const auth = betterAuth({
       create: {
         // Den som er i ADMIN_EMAILS blir admin med en gang kontoen lages
         before: async (u) => ({ data: { ...u, role: isAdminEmail(u.email, adminEmails()) ? "admin" : "user" } }),
+      },
+      delete: {
+        before: async (u) => handOverGroups(u.id),
       },
     },
   },

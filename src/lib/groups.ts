@@ -172,6 +172,23 @@ async function assertNotLastAdmin(groupId: string, userId: string) {
   }
 }
 
+/** Før en bruker slettes: i grupper der hen er eneste admin, blir medlemmet som har vært med lengst admin. */
+export async function handOverGroups(userId: string) {
+  await db.execute(sql`
+    update group_member set role = 'admin'
+    where (group_id, user_id) in (
+      select distinct on (gm.group_id) gm.group_id, gm.user_id
+      from group_member gm
+      join group_member me on me.group_id = gm.group_id and me.user_id = ${userId} and me.role = 'admin'
+      where gm.user_id <> ${userId}
+        and not exists (
+          select 1 from group_member a where a.group_id = gm.group_id and a.role = 'admin' and a.user_id <> ${userId}
+        )
+      order by gm.group_id, gm.joined_at, gm.user_id
+    )
+  `);
+}
+
 export async function removeMember(adminId: string, groupId: string, targetId: string) {
   await requireAdmin(groupId, adminId);
   if (adminId === targetId) throw new GroupError("Bruk «Forlat gruppa» for å gå ut selv");

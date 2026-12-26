@@ -1,7 +1,7 @@
 "use client";
 import { useState, useTransition } from "react";
 import { Button } from "@/components/ui";
-import { banAction, deleteUserAction, matchCountAction, tempPasswordAction } from "./actions";
+import { banAction, deleteUserAction, tempPasswordAction } from "./actions";
 
 export function UserActions({ id, name, banned, isSelf }: { id: string; name: string; banned: boolean; isSelf: boolean }) {
   const [pending, start] = useTransition();
@@ -13,10 +13,8 @@ export function UserActions({ id, name, banned, isSelf }: { id: string; name: st
       setMessage(res.ok ? { text: okText, password: res.password } : { text: res.error ?? "Feilet", error: true });
     });
 
-  async function remove() {
-    const n = await matchCountAction(id);
-    const warning = n > 0 ? `\n\n${n} ${n === 1 ? "kamp" : "kamper"} brukeren har opprettet slettes også, og kan ikke hentes tilbake.` : "";
-    if (!window.confirm(`Slette ${name} for godt?${warning}`)) return;
+  function remove() {
+    if (!window.confirm(`Slette ${name} for godt?\n\nKampene blir stående for de andre, men ${name} forsvinner fra statistikken.`)) return;
     run(() => deleteUserAction(id), "Slettet");
   }
 
