@@ -33,6 +33,8 @@ export interface MatchDTO {
   teams: MatchTeamDTO[];
   /** Alle kast i rekkefølge. Klienten utleder kampstate med samme spillmodul som serveren. */
   throws: Dart[];
+  /** Id-en til siste kast. Angre peker på den, så et nytt forsøk aldri fjerner et annet kast. */
+  lastThrowId: number | null;
   /** Endres ved hvert kast, angre og statusendring. Brukes av polling. */
   version: string;
 }

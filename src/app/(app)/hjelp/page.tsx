@@ -139,7 +139,7 @@ export default function HelpPage() {
             <strong>Android (Chrome):</strong> trykk på menyen med de tre prikkene og velg «Installer app» eller «Legg til på
             startskjermen».
           </p>
-          <p>Appen åpnes da i fullskjerm, uten adresselinje. Den må fortsatt være på nett for å lagre kast.</p>
+          <p>Appen åpnes da i fullskjerm, uten adresselinje. Mister du nettet midt i en kamp, kan du føre videre. Kastene sendes når nettet er tilbake.</p>
         </Q>
         <Q q="Hva betyr tallene i statistikken?">
           <p>Statistikksidene gjelder foreløpig bare Mickey Mouse. Kamper og seire på forsiden teller alle spill.</p>

@@ -39,16 +39,19 @@ export function TurnBanner({ match, state, size = "compact" }: { match: MatchDTO
   const slots = [0, 1, 2].map((i) => darts[i]);
   const score = getGameUi(match.gameType).turnScore?.(state);
 
+  // Med poengsum i banneret er det trangt på mobil. Navnet på den som kaster er viktigst.
+  const onlyPlayer = !tv && score !== undefined && showPlayer;
+
   return (
     <div
       className={`flex items-center gap-3 rounded-2xl ${tv ? "px-[2vw] py-[1.2vh]" : "border p-3"}`}
       style={{ borderColor: color, background: `${color}1a` }}
     >
       <div className="min-w-0 flex-1">
-        <div className={tv ? "text-[clamp(0.9rem,2.6vh,3rem)] text-white/70" : "text-xs text-muted"}>Runde {round + 1} · kaster nå</div>
+        <div className={tv ? "text-[clamp(0.9rem,2.6vh,3rem)] text-white/70" : "truncate text-xs text-muted"}>Runde {round + 1} · kaster nå</div>
         <div className={`truncate font-black leading-tight ${tv ? "text-[clamp(1.2rem,5.5vh,6rem)]" : "text-xl"}`}>
-          <span style={{ color }}>{match.teams[teamIndex].name}</span>
-          {showPlayer && <span className="text-white"> · {player}</span>}
+          <span style={{ color }}>{onlyPlayer ? player : match.teams[teamIndex].name}</span>
+          {showPlayer && !onlyPlayer && <span className="text-white"> · {player}</span>}
         </div>
         {!tv && previous.length > 0 && (
           <div className="mt-0.5 truncate text-xs text-muted">
@@ -68,7 +71,7 @@ export function TurnBanner({ match, state, size = "compact" }: { match: MatchDTO
           <div
             key={i}
             className={`tabular flex items-center justify-center rounded-lg border font-bold ${
-              tv ? "h-[8vh] min-w-[9vh] px-[1vh] text-[clamp(1rem,4vh,4.5rem)]" : "h-11 min-w-11 px-1.5 text-sm"
+              tv ? "h-[8vh] min-w-[9vh] px-[1vh] text-[clamp(1rem,4vh,4.5rem)]" : "h-11 min-w-9 px-1.5 text-sm sm:min-w-11"
             } ${d ? "border-white/30 bg-white/10" : i === darts.length ? "border-dashed" : "border-white/10 text-white/30"}`}
             style={!d && i === darts.length ? { borderColor: color } : undefined}
           >

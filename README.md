@@ -126,7 +126,7 @@ src/
 
 `/admin` (oversikt over bruk per uke) og `/admin/brukere` (nytt midlertidig passord, sperre, slett) er bare for admin. Admin er brukere med rollen `admin`: adresser i `ADMIN_EMAILS` får den automatisk. Appen bruker Better Auth sin `admin`-utvidelse (kolonnene `role`, `banned`, `ban_reason`, `ban_expires`). Når en bruker slettes, blir kampene stående uten eier, og gruppeadmin kan slette dem eller styre delingen. Var brukeren eneste admin i en gruppe, blir medlemmet som har vært med lengst admin.
 
-**Kampstate** lagres aldri. Den utledes alltid fra kastlisten (`throw`-tabellen) med `replay()`. Klienten og serveren bruker den samme spillmodulen. Angre er «slett siste kast». Hvert kast sendes med forventet løpenummer (`expectedSeq`), så to telefoner som fører samtidig får en konflikt (409) i stedet for doble kast.
+**Kampstate** lagres aldri. Den utledes alltid fra kastlisten (`throw`-tabellen) med `replay()`. Klienten og serveren bruker den samme spillmodulen. Angre er «slett siste kast». Hvert kast sendes med forventet løpenummer (`expectedSeq`), så to telefoner som fører samtidig får en konflikt (409) i stedet for doble kast. Uten nett blir kastene liggende i en kø på telefonen (`lib/scoring-queue.ts`, også i `localStorage`) og sendes på nytt med `retry: true`. Serveren godtar da kast som alt står på samme plass, og angringer der kastet (`throwId`) alt er borte.
 
 ### Legge til et nytt spill
 
@@ -166,4 +166,4 @@ Reglene ligger i `src/games/mickey-mouse/rules.ts`, med tester ved siden av. End
 - Et felt er stengt når alle lag har lukket det (vises på tavla).
 - Ingen poeng: laget som først lukker alle feltene, vinner med en gang. Pilene som er igjen i runden ignoreres.
 - Kampstate utledes fra kastene med reglene slik de er nå. Endres reglene slik at gamle kamper ville fått et annet resultat, bør den gamle varianten registreres som et eget spill med `hidden: true` og de gamle kampene få den spilltypen.
-- Angre etter at kampen er ferdig gjenåpner den. Delingslenken trekkes da tilbake, og en ny lenke lages når kampen avsluttes igjen.
+- Angre etter at kampen er ferdig gjenåpner den, etter en bekreftelse. Delingslenken trekkes da tilbake, og en ny lenke lages når kampen avsluttes igjen.

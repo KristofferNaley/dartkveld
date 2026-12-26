@@ -13,10 +13,15 @@ export const dartSchema = z.object({
 export const registerDartsSchema = z.object({
   expectedSeq: z.number().int().min(0),
   darts: z.array(dartSchema).min(1).max(3),
+  // Nytt forsøk etter et kall som aldri fikk svar. Er pilene alt lagret, er det greit.
+  retry: z.boolean().optional(),
 });
 
 export const undoSchema = z.object({
   expectedSeq: z.number().int().min(1),
+  // Kastet som skal bort. Er det alt borte ved et nytt forsøk, er det greit.
+  throwId: z.number().int().optional(),
+  retry: z.boolean().optional(),
 });
 
 const name = z.string().trim().min(1, "Navn mangler").max(40, "Navnet er for langt");
