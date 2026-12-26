@@ -5,21 +5,34 @@ import { replay } from "@/games/core/engine";
 import { GameRuleError, type Dart } from "@/games/core/types";
 import { defaultFeed, type MatchFeed } from "@/lib/live/feed";
 import { setupFromMatch, type MatchDTO } from "@/lib/match-types";
+import { applyOps, countDarts, parseQueue, type Op } from "@/lib/scoring-queue";
 
-type Op = { kind: "darts"; darts: Dart[] } | { kind: "undo" };
+const REQUEST_TIMEOUT_MS = 10_000;
+const MAX_RETRY_MS = 10_000;
+const storageKey = (matchId: string) => `dart-ko-${matchId}`;
 
-function applyOps(throws: Dart[], ops: Op[]): Dart[] {
-  const out = [...throws];
-  for (const op of ops) {
-    if (op.kind === "darts") out.push(...op.darts);
-    else out.pop();
+/** Køen ligger også i localStorage, så kastene overlever at telefonen laster siden på nytt. */
+function storeQueue(matchId: string, ops: Op[]) {
+  try {
+    if (ops.length) localStorage.setItem(storageKey(matchId), JSON.stringify(ops));
+    else localStorage.removeItem(storageKey(matchId));
+  } catch {
+    // Privat modus eller fullt lager: køen lever da bare i minnet
   }
-  return out;
+}
+
+function loadQueue(matchId: string): Op[] {
+  try {
+    return parseQueue(localStorage.getItem(storageKey(matchId)));
+  } catch {
+    return [];
+  }
 }
 
 /**
  * Poengføring med optimistisk visning. Endringer legges i en kø og sendes én og én
  * med forventet løpenummer, så to telefoner aldri kan føre «oppå» hverandre.
+ * Mister vi nettet, blir køen liggende og sendes på nytt. Serveren kjenner igjen det som alt er lagret.
  */
 export function useScoring(initial: MatchDTO, feed: MatchFeed = defaultFeed) {
   const [confirmed, setConfirmed] = useState(initial);
@@ -28,11 +41,34 @@ export function useScoring(initial: MatchDTO, feed: MatchFeed = defaultFeed) {
   const confirmedRef = useRef(initial);
   const queueRef = useRef<Op[]>([]);
   const busyRef = useRef(false);
+  const offlineRef = useRef(false);
+  const [offline, setOfflineState] = useState(false);
 
   const game = getGame(initial.gameType);
   const setup = useMemo(() => setupFromMatch(confirmed), [confirmed]);
-  const match = useMemo(() => ({ ...confirmed, throws: applyOps(confirmed.throws, queue) }), [confirmed, queue]);
-  const state = useMemo(() => replay(game, setup, match.throws), [game, setup, match.throws]);
+  const { match, state } = useMemo(() => {
+    try {
+      const throws = applyOps(confirmed.throws, queue);
+      return { match: { ...confirmed, throws }, state: replay(game, setup, throws) };
+    } catch {
+      // En annen enhet har ført noe som gjør køen ugyldig. Vis det serveren har til konflikten er avgjort.
+      return { match: confirmed, state: replay(game, setup, confirmed.throws) };
+    }
+  }, [confirmed, game, queue, setup]);
+
+  const updateQueue = useCallback(
+    (ops: Op[]) => {
+      queueRef.current = ops;
+      setQueue(ops);
+      storeQueue(initial.id, ops);
+    },
+    [initial.id],
+  );
+
+  const setOffline = useCallback((value: boolean) => {
+    offlineRef.current = value;
+    setOfflineState(value);
+  }, []);
 
   const accept = useCallback((m: MatchDTO) => {
     confirmedRef.current = m;
@@ -52,48 +88,87 @@ export function useScoring(initial: MatchDTO, feed: MatchFeed = defaultFeed) {
     busyRef.current = true;
     try {
       while (queueRef.current.length > 0) {
-        const op = queueRef.current[0];
-        const expectedSeq = confirmedRef.current.throws.length;
+        let op = queueRef.current[0];
+        if (op.kind === "undo" && op.throwId === undefined && confirmedRef.current.throws.length === op.seq) {
+          op = { ...op, throwId: confirmedRef.current.lastThrowId ?? undefined };
+          updateQueue([op, ...queueRef.current.slice(1)]);
+        }
         const url = `/api/kamper/${initial.id}/${op.kind === "undo" ? "angre" : "kast"}`;
-        const body = op.kind === "undo" ? { expectedSeq } : { expectedSeq, darts: op.darts };
-        let res: Response;
+        const body = { expectedSeq: op.seq, retry: op.retry, ...(op.kind === "undo" ? { throwId: op.throwId } : { darts: op.darts }) };
+        let res: Response | null = null;
+        let data: { match?: MatchDTO; error?: string } | null = null;
         try {
-          res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+          res = await fetch(url, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(body),
+            signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+          });
+          data = (await res.json()) as { match?: MatchDTO; error?: string };
         } catch {
-          queueRef.current = [];
-          setQueue([]);
-          setError("Mistet forbindelsen. Det siste kastet ble ikke lagret, sjekk tavla.");
-          await refresh();
+          // Håndteres under: uten et lesbart svar vet vi ikke om endringen ble lagret
+        }
+        if (!res || res.status >= 500 || res.status === 408 || res.status === 429 || (res.ok && !data?.match)) {
+          updateQueue(queueRef.current.map((o) => ({ ...o, retry: true })));
+          setOffline(true);
           return;
         }
-        const data = (await res.json().catch(() => ({}))) as { match?: MatchDTO; error?: string };
-        if (!res.ok) {
-          queueRef.current = [];
-          setQueue([]);
-          setError(data.error ?? "Kunne ikke lagre");
-          if (data.match) accept(data.match);
+        setOffline(false);
+        if (!res.ok || !data?.match) {
+          const lost = countDarts(queueRef.current);
+          updateQueue([]);
+          setError(`${lost === 0 ? "Angringen" : lost === 1 ? "Ett kast" : `${lost} kast`} ble ikke lagret. ${data?.error ?? "Sjekk tavla."}`);
+          if (data?.match) accept(data.match);
           else await refresh();
           return;
         }
-        queueRef.current = queueRef.current.slice(1);
-        if (data.match) confirmedRef.current = data.match;
         // Oppdater bekreftet state og kø samtidig, så visningen ikke blinker
-        setConfirmed(confirmedRef.current);
-        setQueue(queueRef.current);
+        accept(data.match);
+        updateQueue(queueRef.current.slice(1));
       }
     } finally {
       busyRef.current = false;
     }
-  }, [accept, initial.id, refresh]);
+  }, [accept, initial.id, refresh, setOffline, updateQueue]);
+
+  // Uten kontakt: prøv igjen med økende mellomrom, og med en gang telefonen melder at nettet er tilbake
+  useEffect(() => {
+    if (!offline) return;
+    let stopped = false;
+    let delay = 1000;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const schedule = () => {
+      timer = setTimeout(async () => {
+        await pump();
+        delay = Math.min(delay * 2, MAX_RETRY_MS);
+        if (!stopped && offlineRef.current) schedule();
+      }, delay);
+    };
+    const now = () => void pump();
+    schedule();
+    window.addEventListener("online", now);
+    return () => {
+      stopped = true;
+      clearTimeout(timer);
+      window.removeEventListener("online", now);
+    };
+  }, [offline, pump]);
+
+  // Kast som ikke rakk å bli sendt før siden ble lastet på nytt
+  useEffect(() => {
+    const saved = loadQueue(initial.id);
+    if (saved.length === 0 || queueRef.current.length > 0) return;
+    updateQueue(saved);
+    void pump();
+  }, [initial.id, pump, updateQueue]);
 
   const enqueue = useCallback(
     (op: Op) => {
       setError(null);
-      queueRef.current = [...queueRef.current, op];
-      setQueue(queueRef.current);
+      updateQueue([...queueRef.current, offlineRef.current ? { ...op, retry: true } : op]);
       void pump();
     },
-    [pump],
+    [pump, updateQueue],
   );
 
   const throwDarts = useCallback(
@@ -104,14 +179,14 @@ export function useScoring(initial: MatchDTO, feed: MatchFeed = defaultFeed) {
         setError(err instanceof GameRuleError ? err.message : "Ugyldig kast");
         return;
       }
-      enqueue({ kind: "darts", darts });
+      enqueue({ kind: "darts", seq: match.throws.length, darts });
     },
-    [enqueue, game, state],
+    [enqueue, game, match.throws.length, state],
   );
 
   const undo = useCallback(() => {
     if (match.throws.length === 0) return;
-    enqueue({ kind: "undo" });
+    enqueue({ kind: "undo", seq: match.throws.length });
   }, [enqueue, match.throws.length]);
 
   // Live-oppdateringer fra andre enheter, bare når vi ikke selv har noe på vei
@@ -125,5 +200,5 @@ export function useScoring(initial: MatchDTO, feed: MatchFeed = defaultFeed) {
     );
   }, [accept, feed, initial.id]);
 
-  return { match, confirmed, state, game, throwDarts, undo, error, clearError: () => setError(null), syncing: queue.length > 0 };
+  return { match, confirmed, state, game, throwDarts, undo, error, syncing: queue.length > 0, offline, waiting: countDarts(queue) };
 }

@@ -10,11 +10,12 @@ import { useAnnouncement } from "@/hooks/useAnnouncement";
 import { useLiveMatch } from "@/hooks/useLiveMatch";
 import { codeFeed, defaultFeed } from "@/lib/live/feed";
 import { useWakeLock } from "@/hooks/useWakeLock";
+import { formatTime } from "@/lib/format";
 import { setupFromMatch, type MatchDTO } from "@/lib/match-types";
 
 export function TvScreen({ initial, readOnly = false }: { initial: MatchDTO; readOnly?: boolean }) {
   const feed = useMemo(() => (readOnly ? codeFeed(initial.code) : defaultFeed), [readOnly, initial.code]);
-  const [match] = useLiveMatch(initial, feed);
+  const { match, staleSince } = useLiveMatch(initial, feed);
   const wake = useWakeLock();
   const game = getGame(match.gameType);
   const ui = getGameUi(match.gameType);
@@ -41,6 +42,11 @@ export function TvScreen({ initial, readOnly = false }: { initial: MatchDTO; rea
 
   return (
     <div className="fixed inset-0 flex flex-col gap-[1.2vh] bg-black p-[1.5vh] text-white">
+      {staleSince !== null && (
+        <div role="alert" className="shrink-0 rounded-[1.5vh] bg-danger px-[2vw] py-[1vh] text-center text-[clamp(1rem,3.6vh,4rem)] font-bold leading-tight text-black">
+          Ingen kontakt. Stillingen er fra kl. {formatTime(staleSince)}
+        </div>
+      )}
       <TurnBanner match={match} state={state} size="tv" />
       <div className="min-h-0 flex-1">
         <ui.TvBoard match={match} state={state} />

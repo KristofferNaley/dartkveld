@@ -7,6 +7,7 @@ import { replay } from "@/games/core/engine";
 import { GameRuleError, type Dart } from "@/games/core/types";
 import { getGame } from "@/games";
 import { newMatchCode } from "./codes";
+import { alreadySaved } from "./scoring-queue";
 import { setupFromMatch, type MatchDTO } from "./match-types";
 import type { NewMatchInput } from "./validation";
 
@@ -67,6 +68,7 @@ async function fetchMatch(ex: Executor, where: ReturnType<typeof eq>): Promise<M
       multiplier: t.multiplier as Dart["multiplier"],
       ...(t.ring ? { ring: true, ...(t.numberMarks ? { numberMarks: t.numberMarks } : {}) } : {}),
     })),
+    lastThrowId: last?.id ?? null,
     version: `${row.throws.length}.${last?.id ?? 0}.${row.status}.${row.shareToken ? 1 : 0}`,
   };
 }
@@ -95,18 +97,23 @@ export function matchState(m: MatchDTO) {
   return replay(getGame(m.gameType), setupFromMatch(m), m.throws);
 }
 
-/** Lås kampen, sjekk tilgang og versjon, og kjør endringen i én transaksjon. */
+/**
+ * Lås kampen, sjekk tilgang og versjon, og kjør endringen i én transaksjon.
+ * `isDone` svarer på om endringen alt er lagret (nytt forsøk etter nettbrudd). Da gjøres ingenting.
+ */
 async function mutate(
   matchId: string,
   userId: string,
   expectedSeq: number,
   fn: (tx: Tx, m: MatchDTO) => Promise<void>,
+  isDone?: (tx: Tx, m: MatchDTO) => boolean | Promise<boolean>,
 ): Promise<MatchDTO> {
   return db.transaction(async (tx) => {
     const locked = await tx.select({ id: match.id }).from(match).where(eq(match.id, matchId)).for("update");
     if (locked.length === 0) throw new MatchError(404, "Fant ikke kampen");
     const m = (await getMatch(matchId, tx))!;
     if (!canScore(m, userId)) throw new MatchError(403, "Bare deltakere og eier kan føre poeng");
+    if (await isDone?.(tx, m)) return m;
     if (m.throws.length !== expectedSeq) {
       throw new MatchError(409, "Kampen ble oppdatert fra en annen enhet. Sjekk tavla og prøv igjen.", m);
     }
@@ -115,8 +122,8 @@ async function mutate(
   });
 }
 
-export async function registerDarts(matchId: string, userId: string, expectedSeq: number, darts: Dart[]) {
-  return mutate(matchId, userId, expectedSeq, async (tx, m) => {
+export async function registerDarts(matchId: string, userId: string, expectedSeq: number, darts: Dart[], retry = false) {
+  const register = async (tx: Tx, m: MatchDTO) => {
     if (m.status !== "active") throw new MatchError(400, "Kampen er ferdig");
     const game = getGame(m.gameType);
     let state = matchState(m);
@@ -156,11 +163,15 @@ export async function registerDarts(matchId: string, userId: string, expectedSeq
         })
         .where(eq(match.id, matchId));
     }
-  });
+  };
+  return mutate(matchId, userId, expectedSeq, register, (_tx, m) => retry && alreadySaved(m.throws, expectedSeq, darts));
 }
 
-export async function undoLastDart(matchId: string, userId: string, expectedSeq: number) {
-  return mutate(matchId, userId, expectedSeq, async (tx, m) => {
+export async function undoLastDart(matchId: string, userId: string, expectedSeq: number, throwId?: number, retry = false) {
+  const undo = async (tx: Tx, m: MatchDTO) => {
+    if (throwId !== undefined && throwId !== m.lastThrowId) {
+      throw new MatchError(409, "Kampen ble oppdatert fra en annen enhet. Sjekk tavla og prøv igjen.", m);
+    }
     if (m.throws.length === 0) throw new MatchError(400, "Ingen kast å angre");
     await tx.delete(dartThrow).where(and(eq(dartThrow.matchId, matchId), eq(dartThrow.seq, m.throws.length - 1)));
     if (m.status === "finished") {
@@ -170,6 +181,11 @@ export async function undoLastDart(matchId: string, userId: string, expectedSeq:
         .set({ status: "active", finishedAt: null, winnerTeamId: null, shareToken: null })
         .where(eq(match.id, matchId));
     }
+  };
+  return mutate(matchId, userId, expectedSeq, undo, async (tx) => {
+    if (!retry || throwId === undefined) return false;
+    const rows = await tx.select({ id: dartThrow.id }).from(dartThrow).where(and(eq(dartThrow.matchId, matchId), eq(dartThrow.id, throwId)));
+    return rows.length === 0;
   });
 }
 

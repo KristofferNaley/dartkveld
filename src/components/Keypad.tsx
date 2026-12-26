@@ -21,8 +21,9 @@ function choices(field: number, mult: 2 | 3): { label: string; hint: string; dar
   ];
 }
 
+/** På mobil følger høyden skjermen, så Bom og Angre får plass uten rulling. */
 export const keyClass =
-  "tabular h-16 rounded-xl border border-line bg-panel-2 text-2xl font-black active:bg-accent active:text-accent-ink disabled:opacity-30 sm:h-20 sm:text-3xl";
+  "tabular h-[clamp(2.75rem,9.5svh,4rem)] rounded-xl border border-line bg-panel-2 text-2xl font-black active:bg-accent active:text-accent-ink disabled:opacity-30 sm:h-20 sm:text-3xl";
 
 /**
  * Tastatur for Mickey Mouse: velg Single/Double/Triple, så tallet pila traff. Valget går
@@ -51,7 +52,7 @@ export function Keypad({ disabled, dartsLeft, canUndo, onDarts, onUndo }: Keypad
   const label = (field: number) => `${PREFIX[mult]}${field}`;
 
   return (
-    <div className="touch-pad space-y-2.5">
+    <div className="touch-pad space-y-2.5 max-sm:space-y-2">
       <RingToggle
         mult={mult}
         disabled={disabled}
@@ -112,11 +113,11 @@ export function Keypad({ disabled, dartsLeft, canUndo, onDarts, onUndo }: Keypad
           >
             Annet tall
           </button>
-          <button type="button" disabled={disabled} onClick={() => send({ field: 25, multiplier: 1 })} className={`${keyClass} !text-xl sm:!text-2xl`}>
+          <button type="button" disabled={disabled} onClick={() => send({ field: 25, multiplier: 1 })} className={`${keyClass} !text-xl !leading-tight sm:!text-2xl`}>
             Bull
             <span className="block text-xs font-semibold text-ok">grønn</span>
           </button>
-          <button type="button" disabled={disabled} onClick={() => send({ field: 25, multiplier: 2 })} className={`${keyClass} !text-xl sm:!text-2xl`}>
+          <button type="button" disabled={disabled} onClick={() => send({ field: 25, multiplier: 2 })} className={`${keyClass} !text-xl !leading-tight sm:!text-2xl`}>
             Bullseye
             <span className="block text-xs font-semibold text-danger">rød</span>
           </button>
@@ -124,7 +125,7 @@ export function Keypad({ disabled, dartsLeft, canUndo, onDarts, onUndo }: Keypad
             type="button"
             disabled={disabled}
             onClick={() => send({ field: 0, multiplier: 1 })}
-            className="col-span-3 h-16 rounded-xl border border-line bg-bg text-xl font-bold text-muted active:bg-line disabled:opacity-30 sm:h-20"
+            className="col-span-3 h-[clamp(2.75rem,9.5svh,4rem)] rounded-xl border border-line bg-bg text-xl font-bold text-muted active:bg-line disabled:opacity-30 sm:h-20"
           >
             Bom
           </button>
@@ -156,7 +157,7 @@ export function RingToggle({ mult, disabled, onChange }: { mult: Multiplier; dis
           aria-checked={mult === m}
           disabled={disabled}
           onClick={() => onChange(m === mult ? 1 : m)}
-          className={`h-14 rounded-xl border-2 text-lg font-bold transition disabled:opacity-40 ${
+          className={`h-[clamp(2.75rem,8svh,3.5rem)] rounded-xl border-2 text-lg font-bold transition disabled:opacity-40 ${
             mult === m
               ? m === 1
                 ? "border-white bg-white text-bg"
@@ -181,7 +182,7 @@ export function KeypadFooter({ disabled, dartsLeft, canUndo, onDarts, onUndo }: 
         type="button"
         disabled={!canUndo}
         onClick={onUndo}
-        className="h-14 rounded-xl border border-line bg-panel text-lg font-semibold active:bg-line disabled:opacity-30"
+        className="h-[clamp(2.75rem,8svh,3.5rem)] rounded-xl border border-line bg-panel text-lg font-semibold active:bg-line disabled:opacity-30"
       >
         ↶ Angre
       </button>
@@ -189,7 +190,7 @@ export function KeypadFooter({ disabled, dartsLeft, canUndo, onDarts, onUndo }: 
         type="button"
         disabled={disabled || dartsLeft === 0}
         onClick={() => onDarts(Array.from({ length: dartsLeft }, () => ({ field: 0, multiplier: 1 as const })))}
-        className="h-14 rounded-xl border border-line bg-panel text-lg font-semibold active:bg-line disabled:opacity-30"
+        className="h-[clamp(2.75rem,8svh,3.5rem)] rounded-xl border border-line bg-panel text-lg font-semibold active:bg-line disabled:opacity-30"
       >
         Bom resten ({dartsLeft})
       </button>
