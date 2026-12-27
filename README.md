@@ -19,10 +19,14 @@ Skjermbildene viser oppdiktede spillere.
 
 ## Hva appen gjør
 
-- **Lag og gjester:** to til åtte lag per kamp, med registrerte brukere eller gjester uten konto.
+- **Lag og gjester:** to til åtte lag per kamp, med registrerte brukere eller gjester uten konto. Rekkefølgen på lagene kan endres før start.
+- **Omkamp og best av 3 eller 5:** neste kamp starter med de samme lagene, og neste lag begynner. En TV som viser kampen, følger med over.
+- **Forslag til utsjekk:** i 501 og 301 foreslår appen piler når runden kan avslutte kampen.
+- **Statistikk:** egne sider for Mickey Mouse, 501 og 301, for deg selv og for hele gruppa.
 - **TV uten innlogging:** åpne `/tv` og skriv inn kampkoden på fem tegn. Tavla oppdateres hvert andre sekund.
 - **Tåler dårlig nett:** mister telefonen dekningen midt i en kamp, sendes kastene når nettet er tilbake.
-- **Angre:** ta bort så mange kast du vil, også etter at kampen er ferdig.
+- **Angre:** ta bort så mange kast du vil, også etter at kampen er ferdig (så lenge neste kamp ikke er startet).
+- **Avslutt uten vinner:** en kamp dere ikke blir ferdige med, teller ikke som spilt. Den kan åpnes igjen senere.
 - **Grupper:** hver gjeng har egne kamper og egen statistikk. Nye medlemmer kommer inn med invitasjonslenke.
 - **Deling:** ferdige kamper får en offentlig resultatside med forhåndsbilde for Messenger og iMessage.
 - **Hjemskjerm:** appen kan legges på hjemskjermen på iPhone og Android.
@@ -139,6 +143,7 @@ src/
     index.ts             Register over spill
   components/games/      Tavlekomponenter per spill (kompakt + TV)
   lib/matches.ts         Kamptjeneste: lasting, kast/angre i transaksjon, deling, statistikk
+  lib/series.ts          Best av 3 og 5, stilling i leg
   lib/live/feed.ts       Live-oppdatering (polling hvert 2. sek, kan byttes til SSE)
   lib/stats/             Statistikk regnet ut fra kastene, med tester
   db/                    Drizzle-skjema og tilkobling
