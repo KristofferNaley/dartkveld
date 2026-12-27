@@ -6,7 +6,7 @@ import { db } from "@/db";
 import { dartThrow, groupMember, match, player, team, user } from "@/db/schema";
 import { replay } from "@/games/core/engine";
 import { GameRuleError, type Dart } from "@/games/core/types";
-import { getGame, isGameType } from "@/games";
+import { GAMES, getGame, isGameType } from "@/games";
 import { newMatchCode } from "./codes";
 import { alreadySaved } from "./scoring-queue";
 import { nextStarter, seriesWinner, type Series } from "./series";
@@ -107,6 +107,30 @@ export function getMatchByShareToken(token: string) {
 
 export function getMatchByCode(code: string) {
   return fetchMatch(db, eq(match.code, code));
+}
+
+/** Den nyeste kampen i en gruppe. TV-en med gruppas faste kode viser den. */
+export async function getLatestMatch(groupId: string) {
+  const [row] = await db
+    .select({ id: match.id })
+    .from(match)
+    .where(and(eq(match.groupId, groupId), inArray(match.gameType, Object.keys(GAMES))))
+    .orderBy(desc(match.createdAt), desc(match.number))
+    .limit(1);
+  return row ? getMatch(row.id) : null;
+}
+
+/** Lagene fra den siste kampen brukeren var med på i gruppa, til «samme lag som sist». */
+export async function lastTeams(groupId: string, userId: string): Promise<{ userId: string | null; name: string }[][] | null> {
+  const [row] = await db
+    .select({ id: match.id })
+    .from(match)
+    .innerJoin(player, eq(player.matchId, match.id))
+    .where(and(eq(match.groupId, groupId), eq(player.userId, userId)))
+    .orderBy(desc(match.createdAt), desc(match.number))
+    .limit(1);
+  const m = row ? await getMatch(row.id) : null;
+  return m?.teams.map((t) => t.players.map(({ userId, name }) => ({ userId, name }))) ?? null;
 }
 
 export function isParticipant(m: MatchDTO, userId: string): boolean {

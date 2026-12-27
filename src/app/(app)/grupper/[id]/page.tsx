@@ -6,7 +6,7 @@ import { formatDate } from "@/lib/format";
 import { getGroupDetails, memberRole } from "@/lib/groups";
 import { requireUser } from "@/lib/session";
 import { appUrl } from "@/lib/url";
-import { leaveGroupAction, memberAction, renameGroupAction, renewInviteAction, revokeInviteAction } from "../actions";
+import { leaveGroupAction, memberAction, renameGroupAction, renewInviteAction, renewTvCodeAction, revokeInviteAction } from "../actions";
 
 export const metadata = { title: "Gruppe" };
 
@@ -49,6 +49,22 @@ export default async function GroupPage({ params, searchParams }: PageProps<"/gr
           </div>
         )}
         {isAdmin && link && <p className="mt-2 text-xs text-muted">En ny lenke gjør den gamle ugyldig.</p>}
+      </Card>
+
+      <Card>
+        <h2 className="mb-1 font-semibold">Vis på TV</h2>
+        <p className="text-sm text-muted">
+          Åpne <span className="font-semibold text-white">{appUrl().replace(/^https?:\/\//, "")}/tv</span> på TV-en og skriv koden. TV-en viser alltid den
+          nyeste kampen i gruppa, så dere skriver den bare én gang.
+        </p>
+        <p className="tabular mt-3 text-3xl font-black tracking-widest text-accent">{group.tvCode}</p>
+        {isAdmin && (
+          <form action={renewTvCodeAction} className="mt-3">
+            <input type="hidden" name="groupId" value={id} />
+            <Button type="submit" size="sm" variant="ghost">Lag ny kode</Button>
+          </form>
+        )}
+        <p className="mt-2 text-xs text-muted">Alle med koden kan se kampene, men ikke føre poeng.{isAdmin && " En ny kode gjør den gamle ugyldig."}</p>
       </Card>
 
       <Card>

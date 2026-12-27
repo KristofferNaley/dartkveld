@@ -6,7 +6,7 @@ import { getGameUi } from "@/components/games/registry";
 import { SeriesLine } from "@/components/SeriesLine";
 import { Logo } from "@/components/Logo";
 import { teamColor } from "@/lib/colors";
-import { playerName, teamPlayers } from "@/lib/match-types";
+import { playerName, teamPlayers, teamTitle } from "@/lib/match-types";
 import { getSharedResult } from "@/lib/result";
 
 export async function generateMetadata({ params }: PageProps<"/r/[token]">): Promise<Metadata> {
@@ -46,12 +46,12 @@ export default async function SharedResultPage({ params }: PageProps<"/r/[token]
         <h1 className="mt-1 text-4xl font-black sm:text-5xl" style={{ color: teamColor(winnerIndex) }}>
           🏆 {r.winnerLabel}
         </h1>
-        <p className="mt-1 text-muted">{r.winner.name}</p>
+        {r.winner.players.length > 1 && <p className="mt-1 text-muted">{r.winner.name}</p>}
         <p className="mt-1 text-xs text-muted">Kamp #{match.number} · opprettet av {match.ownerName}</p>
         <div className="mt-5 flex flex-wrap justify-center gap-3">
           {ranked.map((s) => (
             <div key={s.index} className="min-w-28 rounded-2xl bg-bg/60 px-4 py-3">
-              <div className="text-xs text-muted">{s.team}</div>
+              {match.teams[s.index].players.length > 1 && <div className="text-xs text-muted">{s.team}</div>}
               <div className="truncate text-sm font-semibold" style={{ color: teamColor(s.index) }}>{s.name}</div>
               <div className="tabular text-3xl font-black">{s.score}</div>
               <div className="text-xs text-muted">{r.scoreLabel}</div>
@@ -76,8 +76,8 @@ export default async function SharedResultPage({ params }: PageProps<"/r/[token]
                 <th className="px-3 py-2 font-medium text-muted">#</th>
                 {match.teams.map((t, i) => (
                   <th key={t.id} className="px-3 py-2 font-semibold" style={{ color: teamColor(i) }}>
-                    {t.name}
-                    <div className="text-xs font-normal text-muted">{teamPlayers(t)}</div>
+                    {teamTitle(t)}
+                    {t.players.length > 1 && <div className="text-xs font-normal text-muted">{teamPlayers(t)}</div>}
                   </th>
                 ))}
               </tr>

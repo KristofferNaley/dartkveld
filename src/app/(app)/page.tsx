@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Logo } from "@/components/Logo";
 import { MatchList, StatCards } from "@/components/MatchList";
 import { LinkButton } from "@/components/ui";
+import { hasUsers } from "@/lib/auth";
 import { getActiveGroup } from "@/lib/groups";
 import { listMatchesForGroup, statsForUser } from "@/lib/matches";
 import { getUser } from "@/lib/session";
@@ -16,7 +17,11 @@ export default async function HomePage() {
         <p className="mt-2 text-muted">Poengføring for gjengen. Før poeng på mobilen og vis tavla på TV-en.</p>
         <div className="mt-8 flex flex-col gap-3">
           <LinkButton href="/logg-inn" size="lg">Logg inn</LinkButton>
-          <LinkButton href="/registrer" size="lg" variant="secondary">Lag konto</LinkButton>
+          {(await hasUsers()) ? (
+            <p className="text-sm text-muted">Ny her? Be noen i gruppa om en invitasjonslenke. Den lar deg lage konto.</p>
+          ) : (
+            <LinkButton href="/registrer" size="lg" variant="secondary">Lag konto</LinkButton>
+          )}
         </div>
       </div>
     );

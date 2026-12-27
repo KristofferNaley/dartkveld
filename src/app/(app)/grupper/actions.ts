@@ -9,6 +9,7 @@ import {
   removeMember,
   renameGroup,
   renewInvite,
+  renewTvCode,
   revokeInvite,
   setActiveGroup,
   setMemberRole,
@@ -72,6 +73,11 @@ export async function renewInviteAction(form: FormData) {
 export async function revokeInviteAction(form: FormData) {
   const groupId = groupPath(form);
   await run(`/grupper/${groupId}`, (userId) => revokeInvite(userId, groupId));
+}
+
+export async function renewTvCodeAction(form: FormData) {
+  const groupId = groupPath(form);
+  await run(`/grupper/${groupId}`, (userId) => renewTvCode(userId, groupId));
 }
 
 export async function memberAction(form: FormData) {

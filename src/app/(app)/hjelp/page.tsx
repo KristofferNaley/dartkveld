@@ -34,7 +34,7 @@ export default function HelpPage() {
         </Q>
         <Q q="Hva teller dobbel, trippel og Bull?">
           <p>
-            Du fører pila slik den landet: velg <strong>Single</strong>, <strong>Double</strong> eller <strong>Triple</strong>, og trykk så tallet.
+            Du fører pila slik den landet: velg <strong>Single</strong>, <strong>Dobbel</strong> eller <strong>Trippel</strong>, og trykk så tallet.
             Valget går tilbake til Single etter hvert kast.
           </p>
           <p>
@@ -44,7 +44,7 @@ export default function HelpPage() {
           </p>
           <p>
             Dobbel og trippel på tallene 1–14 teller bare på Dobbel/Trippel. Trykk <strong>Annet tall</strong> etter at du har valgt
-            Double eller Triple. En vanlig single på 1–14 er bom.
+            Dobbel eller Trippel. En vanlig single på 1–14 er bom.
           </p>
           <p>
             <strong>Bull</strong> (grønn, ytre ring) gir 1 treff, og <strong>Bullseye</strong> (rød, midten) gir 2 treff på Bull.
@@ -78,7 +78,7 @@ export default function HelpPage() {
           </p>
           <p>
             Dobbel ut følger regelverkene til DRA (2026) og World Darts Federation. På tastaturet velger du <strong>Single</strong>,{" "}
-            <strong>Double</strong> eller <strong>Triple</strong> og så tallet, på samme måte som i Mickey Mouse.
+            <strong>Dobbel</strong> eller <strong>Trippel</strong> og så tallet, på samme måte som i Mickey Mouse.
           </p>
         </Q>
         <Q q="Hvordan spiller vi omkamp eller best av 3?">
@@ -134,8 +134,8 @@ export default function HelpPage() {
           </p>
           <p>
             TV-en trenger ikke konto. Åpne <strong>/tv</strong> i nettleseren på TV-en (eller på en PC koblet til TV-en) og skriv inn
-            <strong> kampkoden</strong> på fem tegn, som står øverst på kampsiden. Da vises tavla uten innlogging. Koden gir bare visning: du
-            kan ikke føre poeng med den.
+            <strong> TV-koden</strong> på seks tegn, som står øverst på kampsiden og under <strong>Grupper</strong>. Den er fast for gruppa, og TV-en bytter
+            selv til den nyeste kampen. Koden gir bare visning: du kan ikke føre poeng med den.
           </p>
           <p>
             På iPhone kan du speile skjermen til en Apple TV med <strong>AirPlay</strong>, eller koble telefonen til TV-en med

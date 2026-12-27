@@ -2,7 +2,7 @@
 import { useState } from "react";
 import type { Dart, Multiplier } from "@/games/core/types";
 
-const MULT_LABEL: Record<Multiplier, string> = { 1: "Single", 2: "Double", 3: "Triple" };
+const MULT_LABEL: Record<Multiplier, string> = { 1: "Single", 2: "Dobbel", 3: "Trippel" };
 const PREFIX: Record<Multiplier, string> = { 1: "", 2: "D", 3: "T" };
 const RING_NAME: Record<2 | 3, string> = { 2: "Dobbel", 3: "Trippel" };
 
@@ -26,7 +26,7 @@ export const keyClass =
   "tabular h-[clamp(2.75rem,9.5svh,4rem)] rounded-xl border border-line bg-panel-2 text-2xl font-black active:bg-accent active:text-accent-ink disabled:opacity-30 sm:h-20 sm:text-3xl";
 
 /**
- * Tastatur for Mickey Mouse: velg Single/Double/Triple, så tallet pila traff. Valget går
+ * Tastatur for Mickey Mouse: velg Single/Dobbel/Trippel, så tallet pila traff. Valget går
  * tilbake til Single etter hvert kast. Dobbel og trippel på 15–20 gir et ekstra valg:
  * skal pila telle på tallet eller på Dobbel-/Trippel-feltet?
  */
@@ -109,7 +109,7 @@ export function Keypad({ disabled, dartsLeft, canUndo, onDarts, onUndo }: Keypad
             disabled={disabled || mult === 1}
             onClick={() => setOther(true)}
             className={`${keyClass} !text-base sm:!text-lg`}
-            title={mult === 1 ? "Velg Double eller Triple først" : undefined}
+            title={mult === 1 ? "Velg Dobbel eller Trippel først" : undefined}
           >
             Annet tall
           </button>
@@ -119,7 +119,7 @@ export function Keypad({ disabled, dartsLeft, canUndo, onDarts, onUndo }: Keypad
           </button>
           <button type="button" disabled={disabled} onClick={() => send({ field: 25, multiplier: 2 })} className={`${keyClass} !text-xl !leading-tight sm:!text-2xl`}>
             Bullseye
-            <span className="block text-xs font-semibold text-danger">rød</span>
+            <span className="block text-xs font-semibold text-[#fb7185]">rød</span>
           </button>
           <button
             type="button"
@@ -145,7 +145,7 @@ export interface KeypadProps {
   onUndo: () => void;
 }
 
-/** Single/Double/Triple. Trykk på valgt ring igjen går tilbake til Single. */
+/** Single/Dobbel/Trippel. Trykk på valgt ring igjen går tilbake til Single. */
 export function RingToggle({ mult, disabled, onChange }: { mult: Multiplier; disabled: boolean; onChange: (m: Multiplier) => void }) {
   return (
     <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="Ring">

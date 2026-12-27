@@ -1,7 +1,7 @@
 import { fieldName } from "@/games/core/engine";
 import { closedCount, fieldStatusFor, isShut, type MickeyState } from "@/games/mickey-mouse/rules";
 import { teamColor } from "@/lib/colors";
-import type { MatchDTO } from "@/lib/match-types";
+import { teamTitle, type MatchDTO } from "@/lib/match-types";
 import { Marks } from "../Marks";
 
 /** Bakgrunn for en rute: lukket = lagets farge, stengt = mørk. */
@@ -11,33 +11,43 @@ function cellBackground(status: "aapen" | "lukket" | "stengt", color: string, cu
   return current ? `${color}10` : undefined;
 }
 
+/** Med mange lag krympes merkene på mobil, så hele tavla får plass uten sidelengs rulling. */
+function markSize(teams: number) {
+  if (teams <= 4) return "text-lg";
+  if (teams === 5) return "text-sm sm:text-lg";
+  return teams === 6 ? "text-xs sm:text-lg" : "text-[0.55rem] sm:text-base";
+}
+
 /** Kompakt tavle for poengføring og delingssiden. */
 export function MickeyBoard({ match, state, highlightTurn = true }: { match: MatchDTO; state: MickeyState; highlightTurn?: boolean }) {
   const current = highlightTurn && !state.finished ? state.turn.teamIndex : -1;
+  const many = match.teams.length > 4;
   return (
-    <div className="overflow-x-auto rounded-2xl border border-line bg-panel">
-      <table className="w-full border-collapse text-center">
+    <div className="overflow-hidden rounded-2xl border border-line bg-panel">
+      <table className="w-full table-fixed border-collapse text-center">
         <thead>
           <tr className="border-b border-line">
-            <th className="w-20 px-2 py-2 text-left text-xs font-medium text-muted">Lukket</th>
+            <th className={`px-2 py-2 text-left ${many ? "w-14 max-sm:px-1 sm:w-20" : "w-16 sm:w-20"} text-xs font-medium text-muted`}>Lukket</th>
             {match.teams.map((t, i) => (
               <th
                 key={t.id}
-                className={`px-1 py-2 align-bottom ${i === current ? "bg-white/[0.06]" : ""}`}
+                className={`px-0.5 py-2 align-bottom sm:px-1 ${i === current ? "bg-white/[0.06]" : ""}`}
                 style={i === current ? { boxShadow: `inset 0 3px 0 ${teamColor(i)}` } : undefined}
               >
                 <div className="truncate text-sm font-semibold" style={{ color: teamColor(i) }}>
-                  {t.name}
+                  {teamTitle(t)}
                   {state.winnerTeamIndex === i && " 🏆"}
                 </div>
-                <div className="truncate text-xs text-muted">
-                  {t.players.map((p, pi) => (
-                    <span key={p.id} className={i === current && p.id === state.turn.playerId ? "font-bold text-white" : ""}>
-                      {pi > 0 && ", "}
-                      {p.name}
-                    </span>
-                  ))}
-                </div>
+                {t.players.length > 1 && (
+                  <div className="truncate text-xs text-muted">
+                    {t.players.map((p, pi) => (
+                      <span key={p.id} className={i === current && p.id === state.turn.playerId ? "font-bold text-white" : ""}>
+                        {pi > 0 && ", "}
+                        {p.name}
+                      </span>
+                    ))}
+                  </div>
+                )}
                 <div className="tabular text-2xl font-bold">
                   {closedCount(state.teams[i])}
                   <span className="text-sm font-medium text-muted">/{state.targets.length}</span>
@@ -51,11 +61,11 @@ export function MickeyBoard({ match, state, highlightTurn = true }: { match: Mat
             const shut = isShut(state, f);
             return (
               <tr key={f} className="border-b border-line/60 last:border-0">
-                <td className={`px-2 py-1.5 text-left font-bold tabular ${shut ? "text-muted line-through" : ""}`}>{fieldName(f)}</td>
+                <td className={`py-1.5 text-left font-bold ${many ? "px-1 max-sm:text-xs sm:px-2" : "px-2"} tabular ${shut ? "text-muted line-through" : ""}`}>{fieldName(f)}</td>
                 {match.teams.map((t, i) => {
                   const status = fieldStatusFor(state, i, f);
                   return (
-                    <td key={t.id} className="px-1 py-1.5 text-lg" style={{ background: cellBackground(status, teamColor(i), i === current) }}>
+                    <td key={t.id} className={`py-1.5 ${many ? "px-0 sm:px-1" : "px-1"} ${markSize(match.teams.length)}`} style={{ background: cellBackground(status, teamColor(i), i === current) }}>
                       <Marks count={state.teams[i].marks[f]} muted={shut} />
                     </td>
                   );
@@ -72,7 +82,7 @@ export function MickeyBoard({ match, state, highlightTurn = true }: { match: Mat
 
 export function Legend({ big = false }: { big?: boolean }) {
   return (
-    <div className={`flex flex-wrap items-center justify-center px-3 py-2 text-muted ${big ? "gap-[3vw] text-[2.2vh]" : "gap-4 text-xs"}`}>
+    <div className={`flex flex-wrap items-center justify-center text-muted ${big ? "gap-x-[3vw]" : "gap-4 px-3 py-2 text-xs"}`}>
       <span>🎯 = ett treff, tre treff lukker feltet (T20 = tre på 20 eller ett på Trippel)</span>
       <span className="flex items-center gap-1.5">
         <span className={`rounded bg-white/30 ${big ? "h-[2.4vh] w-[2.4vh]" : "h-3 w-3"}`} /> Lukket
@@ -101,18 +111,20 @@ export function MickeyTvBoard({ match, state }: { match: MatchDTO; state: Mickey
           className="mx-[0.4vw] flex min-w-0 flex-col items-center justify-end rounded-t-[1.5vh] px-[0.5vw] pb-[1vh] pt-[1.2vh]"
           style={i === current ? { background: `${teamColor(i)}26`, boxShadow: `inset 0 0.7vh 0 ${teamColor(i)}` } : undefined}
         >
-          <div className="max-w-full truncate text-[clamp(1rem,3.6vh,4rem)] font-bold leading-tight" style={{ color: teamColor(i) }}>
-            {t.name}
+          <div className="max-w-full truncate text-[clamp(1rem,min(3.6vh,6vw),4rem)] font-bold leading-tight" style={{ color: teamColor(i) }}>
+            {teamTitle(t)}
             {state.winnerTeamIndex === i && " 🏆"}
           </div>
-          <div className="max-w-full truncate text-[clamp(0.8rem,2.4vh,2.6rem)] leading-tight text-white/70">
-            {t.players.map((p, pi) => (
-              <span key={p.id} className={i === current && p.id === state.turn.playerId ? "font-bold text-white" : ""}>
-                {pi > 0 && ", "}
-                {p.name}
-              </span>
-            ))}
-          </div>
+          {t.players.length > 1 && (
+            <div className="max-w-full truncate text-[clamp(0.8rem,min(2.4vh,3.6vw),2.6rem)] leading-tight text-white/70">
+              {t.players.map((p, pi) => (
+                <span key={p.id} className={i === current && p.id === state.turn.playerId ? "font-bold text-white" : ""}>
+                  {pi > 0 && ", "}
+                  {p.name}
+                </span>
+              ))}
+            </div>
+          )}
           <div className="tabular text-[clamp(2rem,9vh,11rem)] font-black leading-none">
             {closedCount(state.teams[i])}
             <span className="text-[0.4em] font-bold text-white/50">/{rows}</span>
@@ -125,7 +137,7 @@ export function MickeyTvBoard({ match, state }: { match: MatchDTO; state: Mickey
           <div
             key={`l${f}`}
             className={`flex items-center justify-end border-t border-white/10 pr-[1.5vw] font-black tabular leading-none ${
-              f > 25 ? "text-[clamp(1rem,4.5vh,5rem)]" : "text-[clamp(1rem,6vh,7rem)]"
+              f > 25 ? "text-[clamp(0.9rem,min(4.5vh,5.5vw),5rem)]" : "text-[clamp(1rem,min(6vh,8vw),7rem)]"
             } ${shut ? "text-white/25 line-through decoration-[0.6vh]" : "text-white"}`}
           >
             {fieldName(f)}

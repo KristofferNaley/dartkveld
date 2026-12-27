@@ -23,7 +23,7 @@ Skjermbildene viser oppdiktede spillere.
 - **Omkamp og best av 3 eller 5:** neste kamp starter med de samme lagene, og neste lag begynner. En TV som viser kampen, følger med over.
 - **Forslag til utsjekk:** i 501 og 301 foreslår appen piler når runden kan avslutte kampen.
 - **Statistikk:** egne sider for Mickey Mouse, 501 og 301, for deg selv og for hele gruppa.
-- **TV uten innlogging:** åpne `/tv` og skriv inn kampkoden på fem tegn. Tavla oppdateres hvert andre sekund.
+- **TV uten innlogging:** åpne `/tv` og skriv inn gruppas faste TV-kode. Tavla bytter selv til den nyeste kampen, og oppdateres hvert andre sekund.
 - **Tåler dårlig nett:** mister telefonen dekningen midt i en kamp, sendes kastene når nettet er tilbake.
 - **Angre:** ta bort så mange kast du vil, også etter at kampen er ferdig (så lenge neste kamp ikke er startet).
 - **Avslutt uten vinner:** en kamp dere ikke blir ferdige med, teller ikke som spilt. Den kan åpnes igjen senere.
@@ -152,10 +152,10 @@ src/
     (app)/               Innlogget app: forside, ny kamp, kamp, historikk, statistikk, profil,
                          grupper, hjelp, admin. Også innlogging, registrering og bli-med/[kode]
     (tv)/kamp/[id]/vis   Visningsmodus for storskjerm (innlogget medlem)
-    (tv)/tv, tv/[code]   Visning på TV med kampkode, uten innlogging (skrivebeskyttet)
+    (tv)/tv, tv/[code]   Visning på TV med TV-kode eller kampkode, uten innlogging (skrivebeskyttet)
     r/[token]            Offentlig resultatside + OG-bilde
     api/kamper/[id]      GET (polling, medlemmer), POST kast, POST angre
-    api/tv/[code]        GET (polling uten innlogging, nøkkel = kampkoden)
+    api/tv/[code]        GET (polling uten innlogging, nøkkel = TV-koden eller kampkoden)
     api/helse            Helsesjekk for containeren
     manifest.ts, icon*   Webapp-manifest og ikoner (hjemskjerm på iPhone og Android)
 drizzle/                 Databasemigrasjoner
@@ -166,6 +166,7 @@ docs/                    Grafisk profil og skjermbilder til denne siden
 
 - Kamper, spillere og statistikk hører til en **gruppe** (`group`, `group_member`, `group_invite`, `match.group_id`). Alle innloggede kan lage grupper og blir admin i dem. En bruker kan være med i flere, og den aktive gruppa ligger i en cookie (`dart_gruppe`).
 - **Invitasjonslenke** `/bli-med/<kode>`. Registrering krever en gyldig kode (headeren `x-invite-code` sjekkes i en Better Auth-hook i `src/lib/auth.ts`). Gruppeadmin kan lage ny lenke, som gjør den gamle ugyldig.
+- Hver gruppe har en fast **TV-kode** på seks tegn (`group.tv_code`). `/tv/<kode>` viser alltid den nyeste kampen i gruppa, og bytter selv når en ny starter. Gruppeadmin kan lage ny kode, og da slutter den gamle å virke.
 - Hver kamp har en **kampkode** på fem tegn (`match.code`). `/tv` tar imot koden og viser kampen uten innlogging. Koden gir bare visning, og polling går via `/api/tv/<kode>` som aldri sender ut delingslenken. Å føre poeng krever innlogging og at man er deltaker eller eier.
 
 ### Admin

@@ -6,7 +6,7 @@ import { keyClass, KeypadFooter, type KeypadProps, RingToggle } from "../../Keyp
 const PREFIX: Record<Multiplier, string> = { 1: "", 2: "D", 3: "T" };
 const NUMBERS = Array.from({ length: 20 }, (_, i) => i + 1);
 
-/** Tastatur for 501/301: velg Single/Double/Triple, så tallet. Valget går tilbake til Single etter hvert kast. */
+/** Tastatur for 501/301: velg Single/Dobbel/Trippel, så tallet. Valget går tilbake til Single etter hvert kast. */
 export function X01Keypad({ disabled, dartsLeft, canUndo, onDarts, onUndo }: KeypadProps) {
   const [mult, setMult] = useState<Multiplier>(1);
 
@@ -39,7 +39,7 @@ export function X01Keypad({ disabled, dartsLeft, canUndo, onDarts, onUndo }: Key
         </button>
         <button type="button" disabled={disabled} onClick={() => send({ field: 25, multiplier: 2 })} className={`${keyClass} max-sm:!h-[clamp(2.75rem,8svh,3.5rem)] !text-xl !leading-tight`}>
           Bullseye
-          <span className="block text-xs font-semibold text-danger">50</span>
+          <span className="block text-xs font-semibold text-[#fb7185]">50</span>
         </button>
         <button
           type="button"

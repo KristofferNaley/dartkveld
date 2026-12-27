@@ -20,7 +20,15 @@ function safeNext(next: string | null) {
   return next && next.startsWith("/") && !next.startsWith("//") ? next : "/";
 }
 
-export function AuthForm({ mode, inviteCode, groupName }: { mode: "login" | "register"; inviteCode?: string; groupName?: string }) {
+interface AuthFormProps {
+  mode: "login" | "register";
+  inviteCode?: string;
+  groupName?: string;
+  /** Ingen har konto ennå, så den første kan registrere seg uten invitasjon */
+  openSignup?: boolean;
+}
+
+export function AuthForm({ mode, inviteCode, groupName, openSignup = false }: AuthFormProps) {
   const router = useRouter();
   const params = useSearchParams();
   const next = safeNext(params.get("neste"));
@@ -52,8 +60,10 @@ export function AuthForm({ mode, inviteCode, groupName }: { mode: "login" | "reg
     router.refresh();
   }
 
+  // Kommer man hit fra en invitasjon, skal «Lag konto» beholde den
+  const invited = inviteCode ?? /^\/bli-med\/([\w-]+)$/.exec(next)?.[1];
   const query = next !== "/" ? `?neste=${encodeURIComponent(next)}` : "";
-  const registerQuery = inviteCode ? `?kode=${encodeURIComponent(inviteCode)}` : query;
+  const registerQuery = invited ? `?kode=${encodeURIComponent(invited)}` : query;
   return (
     <Card className="mx-auto max-w-md">
       <form onSubmit={onSubmit} className="space-y-4">
@@ -83,9 +93,13 @@ export function AuthForm({ mode, inviteCode, groupName }: { mode: "login" | "reg
         </Button>
         <p className="text-center text-sm text-muted">
           {mode === "login" ? (
-            <>
-              Ny her? <Link className="text-accent underline" href={`/registrer${registerQuery}`}>Lag konto</Link>
-            </>
+            invited || openSignup ? (
+              <>
+                Ny her? <Link className="text-accent underline" href={`/registrer${registerQuery}`}>Lag konto</Link>
+              </>
+            ) : (
+              "Ny her? Be noen i gruppa om en invitasjonslenke."
+            )
           ) : (
             <>
               Har du konto? <Link className="text-accent underline" href={`/logg-inn${query}`}>Logg inn</Link>

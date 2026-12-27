@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import { isGameType } from "@/games";
-import { memberRole } from "@/lib/groups";
+import { getTvCode, memberRole } from "@/lib/groups";
 import { canScore, getMatch } from "@/lib/matches";
 import { requireUser } from "@/lib/session";
 import { appUrl } from "@/lib/url";
@@ -28,7 +28,7 @@ export default async function MatchPage({ params }: PageProps<"/kamp/[id]">) {
     <MatchScreen
       key={match.id} initial={match}
       canScore={canScore(match, user.id)} isOwner={match.ownerId === user.id || (match.ownerId === null && role === "admin")}
-      appUrl={appUrl()}
+      appUrl={appUrl()} tvCode={(await getTvCode(match.groupId)) ?? match.code}
     />
   );
 }

@@ -1,7 +1,7 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { MATCH_CODE_LENGTH, normalizeMatchCode } from "@/lib/codes-shared";
+import { GROUP_CODE_LENGTH, normalizeGroupCode, normalizeMatchCode } from "@/lib/codes-shared";
 
 export function TvCodeForm({ initialError }: { initialError?: string }) {
   const router = useRouter();
@@ -10,9 +10,9 @@ export function TvCodeForm({ initialError }: { initialError?: string }) {
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
-    const code = normalizeMatchCode(value);
+    const code = normalizeGroupCode(value) ?? normalizeMatchCode(value);
     if (!code) {
-      setError(`Koden har ${MATCH_CODE_LENGTH} tegn, for eksempel K7Q2X`);
+      setError(`Koden har ${GROUP_CODE_LENGTH} tegn, for eksempel K7Q2XM`);
       return;
     }
     router.push(`/tv/${code}`);
@@ -27,10 +27,10 @@ export function TvCodeForm({ initialError }: { initialError?: string }) {
         autoCapitalize="characters"
         autoComplete="off"
         spellCheck={false}
-        maxLength={MATCH_CODE_LENGTH + 1}
-        placeholder="K7Q2X"
-        aria-label="Kampkode"
-        className="h-20 rounded-2xl border-2 border-white/30 bg-white/10 text-center text-5xl font-black tracking-[0.3em] text-white placeholder:text-white/20 focus:border-accent focus:outline-none"
+        maxLength={GROUP_CODE_LENGTH + 1}
+        placeholder="K7Q2XM"
+        aria-label="TV-kode"
+        className="h-20 rounded-2xl border-2 border-white/30 bg-white/10 text-center text-4xl font-black tracking-[0.25em] sm:text-5xl text-white placeholder:text-white/20 focus:border-accent focus:outline-none"
       />
       {error && <p className="text-danger" role="alert">{error}</p>}
       <button type="submit" className="h-14 rounded-2xl bg-accent text-xl font-bold text-accent-ink">
