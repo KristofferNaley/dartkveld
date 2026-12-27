@@ -214,3 +214,7 @@ Reglene ligger i `src/games/mickey-mouse/rules.ts`, med tester ved siden av. End
 - Ingen poeng: laget som først lukker alle feltene, vinner med en gang. Pilene som er igjen i runden ignoreres.
 - Kampstate utledes fra kastene med reglene slik de er nå. Endres reglene slik at gamle kamper ville fått et annet resultat, bør den gamle varianten registreres som et eget spill med `hidden: true` og de gamle kampene få den spilltypen.
 - Angre etter at kampen er ferdig gjenåpner den, etter en bekreftelse. Delingslenken trekkes da tilbake, og en ny lenke lages når kampen avsluttes igjen.
+
+## Lisens
+
+[MIT](LICENSE). Du kan bruke, endre og dele koden fritt, så lenge lisensteksten følger med.
