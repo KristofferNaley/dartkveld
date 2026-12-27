@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isInviteCodeShape, MATCH_CODE_ALPHABET, MATCH_CODE_LENGTH, newInviteCode, newMatchCode, normalizeMatchCode } from "./codes";
+import { GROUP_CODE_LENGTH, isInviteCodeShape, MATCH_CODE_ALPHABET, MATCH_CODE_LENGTH, newGroupCode, newInviteCode, newMatchCode, normalizeGroupCode, normalizeMatchCode } from "./codes";
 
 describe("kampkode", () => {
   it("har fem tegn fra alfabetet uten forvekslingstegn", () => {
@@ -21,6 +21,16 @@ describe("kampkode", () => {
     expect(normalizeMatchCode("K7Q2XX")).toBeNull();
     expect(normalizeMatchCode("K7Q20")).toBeNull(); // 0 finnes ikke i alfabetet
     expect(normalizeMatchCode("")).toBeNull();
+  });
+});
+
+describe("TV-kode for gruppa", () => {
+  it("kan aldri forveksles med en kampkode", () => {
+    const code = newGroupCode();
+    expect(code).toHaveLength(GROUP_CODE_LENGTH);
+    expect(normalizeGroupCode(code.toLowerCase())).toBe(code);
+    expect(normalizeMatchCode(code)).toBeNull();
+    expect(normalizeGroupCode(newMatchCode())).toBeNull();
   });
 });
 

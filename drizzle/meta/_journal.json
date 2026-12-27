@@ -71,6 +71,13 @@
       "when": 1798402967796,
       "tag": "0009_serier_og_startlag",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798404763963,
+      "tag": "0010_gruppe_tv_kode",
+      "breakpoints": true
     }
   ]
 }

@@ -21,8 +21,18 @@ const CHECKOUTS = [
 let counter = 0;
 const key = () => `k${++counter}`;
 
+type LastTeams = { userId: string | null; name: string }[][];
 
-export function NewMatchForm({ users, me }: { users: User[]; me: User }) {
+/** Lagene fra forrige kamp. Spillere som ikke lenger er med i gruppa, faller ut. */
+function usableTeams(last: LastTeams | null, users: User[]): LastTeams {
+  const names = new Map(users.map((u) => [u.id, u.name]));
+  const teams = (last ?? [])
+    .map((t) => t.filter((p) => p.userId === null || names.has(p.userId)).map((p) => ({ ...p, name: (p.userId && names.get(p.userId)) || p.name })))
+    .filter((t) => t.length > 0);
+  return teams.length >= 2 ? teams : [];
+}
+
+export function NewMatchForm({ users, me, last }: { users: User[]; me: User; last: LastTeams | null }) {
   const [card, setCard] = useState<GameType>("mickey-mouse");
   const [straightOut, setStraightOut] = useState(false);
   const [teams, setTeams] = useState<Team[]>(() => [
@@ -36,6 +46,7 @@ export function NewMatchForm({ users, me }: { users: User[]; me: User }) {
   const gameType = straightOut && straightOutType ? straightOutType : card;
   const game = GAMES[gameType];
 
+  const previous = usableTeams(last, users);
   const chosen = new Set(teams.flatMap((t) => t.players.flatMap((p) => (p.kind === "user" ? [p.userId] : []))));
 
   function update(index: number, fn: (t: Team) => Team) {
@@ -123,6 +134,24 @@ export function NewMatchForm({ users, me }: { users: User[]; me: User }) {
         </div>
       </Card>
 
+      {previous.length > 0 && previous.length <= game.maxTeams && (
+        <button
+          type="button"
+          onClick={() =>
+            setTeams(
+              previous.map((t) => ({
+                key: key(),
+                players: t.map(({ userId, name }) => (userId ? { key: key(), kind: "user", userId, name } : { key: key(), kind: "guest", name })),
+              })),
+            )
+          }
+          className="touch-pad w-full rounded-xl border border-line bg-panel-2 px-4 py-3 text-left hover:bg-line"
+        >
+          <span className="block font-semibold">Samme lag som sist</span>
+          <span className="mt-0.5 block text-sm text-muted">{previous.map((t) => t.map((p) => p.name).join(" & ")).join(" mot ")}</span>
+        </button>
+      )}
+
       <p className="text-sm text-muted">Lag 1 kaster først. Bruk «Flytt opp» for å bytte rekkefølge.</p>
 
       <div className="grid gap-4 md:grid-cols-2">
@@ -198,15 +227,15 @@ function TeamEditor({
       {team.players.length > 0 ? (
         <ol className="space-y-1.5">
           {team.players.map((p, pi) => (
-            <li key={p.key} className="flex items-center gap-2 rounded-lg bg-bg px-3 py-2">
+            <li key={p.key} className="flex items-center gap-2 rounded-lg bg-bg px-3">
               <span className="w-5 text-sm text-muted">{pi + 1}.</span>
-              <span className="flex-1 truncate">{p.name}</span>
+              <span className="flex-1 truncate py-2.5">{p.name}</span>
               {p.kind === "guest" && <span className="text-xs text-muted">gjest</span>}
               {pi > 0 && (
                 <button
                   type="button"
-                  className="touch-pad px-2 text-muted hover:text-white"
-                  aria-label="Flytt opp"
+                  className="touch-pad h-11 w-11 shrink-0 text-muted hover:text-white"
+                  aria-label={`Flytt ${p.name} opp`}
                   onClick={() =>
                     onChange((t) => {
                       const players = [...t.players];
@@ -220,7 +249,7 @@ function TeamEditor({
               )}
               <button
                 type="button"
-                className="touch-pad px-2 text-muted hover:text-danger"
+                className="touch-pad -mr-2 h-11 w-11 shrink-0 text-muted hover:text-danger"
                 aria-label={`Fjern ${p.name}`}
                 onClick={() => onChange((t) => ({ ...t, players: t.players.filter((x) => x.key !== p.key) }))}
               >
@@ -234,22 +263,20 @@ function TeamEditor({
       )}
       {team.players.length > 1 && <p className="text-xs text-muted">Spillerne kaster etter tur i denne rekkefølgen.</p>}
 
-      <select
-        aria-label="Legg til registrert spiller"
-        className={inputClass}
-        value=""
-        onChange={(e) => {
-          const u = users.find((x) => x.id === e.target.value);
-          if (u) addPlayer({ key: key(), kind: "user", userId: u.id, name: u.name });
-        }}
-      >
-        <option value="">+ Legg til spiller ...</option>
-        {users.map((u) => (
-          <option key={u.id} value={u.id}>
-            {u.name}
-          </option>
-        ))}
-      </select>
+      {users.length > 0 && (
+        <div className="flex flex-wrap gap-2" role="group" aria-label={`Legg til spiller på Lag ${index + 1}`}>
+          {users.map((u) => (
+            <button
+              key={u.id}
+              type="button"
+              onClick={() => addPlayer({ key: key(), kind: "user", userId: u.id, name: u.name })}
+              className="touch-pad min-h-11 max-w-full truncate rounded-full border border-line bg-panel-2 px-4 font-semibold hover:bg-line active:bg-accent active:text-accent-ink"
+            >
+              + {u.name}
+            </button>
+          ))}
+        </div>
+      )}
       <form
         className="flex gap-2"
         onSubmit={(e) => {

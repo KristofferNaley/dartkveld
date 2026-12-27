@@ -10,6 +10,7 @@ import { TurnBanner } from "@/components/TurnBanner";
 import { Button, buttonClass, ErrorText } from "@/components/ui";
 import { useAnnouncement } from "@/hooks/useAnnouncement";
 import { useScoring } from "@/hooks/useScoring";
+import { useWakeLock } from "@/hooks/useWakeLock";
 import { teamPlayers, type MatchDTO } from "@/lib/match-types";
 import { deleteMatchAction, setAbandonedAction } from "./actions";
 
@@ -18,17 +19,22 @@ export function MatchScreen({
   canScore,
   isOwner,
   appUrl,
+  tvCode,
 }: {
   initial: MatchDTO;
   canScore: boolean;
   isOwner: boolean;
   appUrl: string;
+  /** Gruppas faste TV-kode */
+  tvCode: string;
 }) {
   const { refresh, match, confirmed, state, game, throwDarts, undo, error, syncing, offline, waiting } = useScoring(initial);
   // Lenken etter et trykk her. Den gjelder bare så lenge serveren har samme lenke som da. Åpnes og avsluttes kampen på nytt, er lenken en ny.
   const [changedToken, setChangedToken] = useState<{ replaces: string | null; token: string | null } | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [busy, startAction] = useTransition();
+  // Telefonen skal ikke slukke mellom kastene
+  useWakeLock(canScore && match.status === "active" && !state.finished);
   const ui = getGameUi(match.gameType);
   const { announcement, dismiss } = useAnnouncement(match, state, game);
   const token = changedToken && changedToken.replaces === confirmed.shareToken ? changedToken.token : confirmed.shareToken;
@@ -43,8 +49,9 @@ export function MatchScreen({
   );
   const tvHelp = (
     <p className="rounded-xl bg-panel px-3 py-2 text-sm text-muted">
-      📺 Vis på en TV uten innlogging: åpne <span className="font-semibold text-white">{appUrl.replace(/^https?:\/\//, "")}/tv</span> og skriv kampkoden{" "}
-      <span className="tabular rounded-md bg-bg px-2 py-0.5 text-base font-black tracking-widest text-accent">{match.code}</span>
+      📺 Vis på en TV uten innlogging: åpne <span className="font-semibold text-white">{appUrl.replace(/^https?:\/\//, "")}/tv</span> og skriv TV-koden{" "}
+      <span className="tabular rounded-md bg-bg px-2 py-0.5 text-base font-black tracking-widest text-accent">{tvCode}</span>. Den er fast for gruppa, og TV-en
+      viser alltid den nyeste kampen. Spiller dere flere samtidig, viser <span className="tabular font-semibold text-white">{match.code}</span> bare denne.
     </p>
   );
 
@@ -85,7 +92,7 @@ export function MatchScreen({
             <span className="tabular text-muted">#{match.number}</span> {game.name}
           </h1>
           <span className="ml-auto shrink-0 text-muted">
-            TV-kode <span className="tabular font-black tracking-widest text-accent">{match.code}</span>
+            TV-kode <span className="tabular font-black tracking-widest text-accent">{tvCode}</span>
           </span>
           <span className="text-xs text-muted transition group-open:rotate-180" aria-hidden>
             ▾

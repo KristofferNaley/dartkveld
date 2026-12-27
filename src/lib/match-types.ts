@@ -47,6 +47,9 @@ export interface MatchDTO {
   version: string;
 }
 
+/** Versjonen er bare unik innen en kamp. En skjerm som følger gruppa, må også vite hvilken kamp det er. */
+export const groupVersion = (m: Pick<MatchDTO, "id" | "version">) => `${m.id}:${m.version}`;
+
 export function setupFromMatch(m: Pick<MatchDTO, "teams" | "startTeam">): MatchSetup {
   return {
     startTeam: m.startTeam,
@@ -57,6 +60,11 @@ export function setupFromMatch(m: Pick<MatchDTO, "teams" | "startTeam">): MatchS
 export function playerName(m: Pick<MatchDTO, "teams">, playerId: string): string {
   for (const t of m.teams) for (const p of t.players) if (p.id === playerId) return p.name;
   return "Ukjent";
+}
+
+/** Navnet på laget på tavla. Har laget bare én spiller, er det spillerens navn. */
+export function teamTitle(team: Pick<MatchTeamDTO, "name" | "players">): string {
+  return team.players.length === 1 ? team.players[0].name : team.name;
 }
 
 /** Deltakerne på et lag som tekst, f.eks. «Ola & Kari». Brukes i setninger og lister. */

@@ -90,6 +90,8 @@ export const verification = pgTable("verification", {
 export const group = pgTable("group", {
   id: uuid("id").primaryKey().defaultRandom(),
   name: text("name").notNull(),
+  // Fast kode på seks tegn. En TV på /tv/<kode> viser alltid den nyeste kampen i gruppa.
+  tvCode: text("tv_code").notNull().unique(),
   createdBy: text("created_by").references(() => user.id, { onDelete: "set null" }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });

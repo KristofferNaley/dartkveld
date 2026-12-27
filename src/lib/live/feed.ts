@@ -67,7 +67,7 @@ export function createPollingFeed(intervalMs = 2000, urlFor: (matchId: string, v
   };
 }
 
-/** Poller en kamp med kampkode uten innlogging (TV). */
+/** Poller uten innlogging (TV), med kampkode eller gruppas TV-kode. */
 export const codeFeed = (code: string) => createPollingFeed(2000, (_id, v) => `/api/tv/${code}?v=${encodeURIComponent(v)}`);
 
 export const defaultFeed: MatchFeed = createPollingFeed(2000);

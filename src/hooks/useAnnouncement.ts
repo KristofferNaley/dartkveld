@@ -5,6 +5,8 @@ import { announcementSince, type Announcement } from "@/lib/announcements";
 import { playerName, teamPlayers, type MatchDTO } from "@/lib/match-types";
 
 const SHOW_MS = 3800;
+/** Vinneren får stå lenger, men må vike så sluttstillingen synes. */
+const SHOW_WIN_MS = 10_000;
 
 /**
  * Viser en melding når en runde fullføres. Ingen melding ved første lasting eller ved angre.
@@ -31,8 +33,8 @@ export function useAnnouncement(match: MatchDTO, state: BaseGameState, game: Pic
   }
 
   useEffect(() => {
-    if (!current || current.tone === "win") return; // vinnermeldingen blir stående til den lukkes
-    const t = setTimeout(() => setCurrent(null), SHOW_MS);
+    if (!current) return;
+    const t = setTimeout(() => setCurrent(null), current.tone === "win" ? SHOW_WIN_MS : SHOW_MS);
     return () => clearTimeout(t);
   }, [current]);
 

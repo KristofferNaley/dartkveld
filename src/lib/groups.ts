@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { cache } from "react";
 import { db } from "@/db";
 import { group, groupInvite, groupMember, match, user } from "@/db/schema";
-import { isInviteCodeShape, newInviteCode } from "./codes";
+import { isInviteCodeShape, newGroupCode, newInviteCode } from "./codes";
 
 export const GROUP_COOKIE = "dart_gruppe";
 
@@ -80,7 +80,7 @@ const nameSchema = (name: string) => {
 export async function createGroup(userId: string, name: string): Promise<string> {
   const clean = nameSchema(name);
   return db.transaction(async (tx) => {
-    const [g] = await tx.insert(group).values({ name: clean, createdBy: userId }).returning({ id: group.id });
+    const [g] = await tx.insert(group).values({ name: clean, tvCode: newGroupCode(), createdBy: userId }).returning({ id: group.id });
     await tx.insert(groupMember).values({ groupId: g.id, userId, role: "admin" });
     await tx.insert(groupInvite).values({ groupId: g.id, code: newInviteCode(), createdBy: userId });
     return g.id;
@@ -88,7 +88,7 @@ export async function createGroup(userId: string, name: string): Promise<string>
 }
 
 export async function getGroupDetails(groupId: string) {
-  const [g] = await db.select({ id: group.id, name: group.name, createdAt: group.createdAt }).from(group).where(eq(group.id, groupId));
+  const [g] = await db.select({ id: group.id, name: group.name, tvCode: group.tvCode, createdAt: group.createdAt }).from(group).where(eq(group.id, groupId));
   if (!g) return null;
   const members = await db
     .select({ id: user.id, name: user.name, role: groupMember.role, joinedAt: groupMember.joinedAt })
@@ -103,6 +103,22 @@ export async function getGroupDetails(groupId: string) {
     .orderBy(asc(groupInvite.createdAt))
     .limit(1);
   return { ...g, members, inviteCode: invite?.code ?? null };
+}
+
+export async function getTvCode(groupId: string): Promise<string | null> {
+  const [row] = await db.select({ tvCode: group.tvCode }).from(group).where(eq(group.id, groupId));
+  return row?.tvCode ?? null;
+}
+
+export async function findGroupByTvCode(tvCode: string) {
+  const [row] = await db.select({ id: group.id, name: group.name }).from(group).where(eq(group.tvCode, tvCode));
+  return row ?? null;
+}
+
+/** Ny TV-kode. Skjermer som viser gruppa med den gamle, mister kontakten. */
+export async function renewTvCode(userId: string, groupId: string) {
+  await requireAdmin(groupId, userId);
+  await db.update(group).set({ tvCode: newGroupCode() }).where(eq(group.id, groupId));
 }
 
 /** Medlemmene i en gruppe, brukt til spillervalg og statistikk. */
