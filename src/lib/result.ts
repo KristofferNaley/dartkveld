@@ -1,6 +1,6 @@
 import "server-only";
 import { cache } from "react";
-import { getGame } from "@/games";
+import { getGame, isGameType } from "@/games";
 import { getGameUi } from "@/components/games/registry";
 import { formatDate } from "./format";
 import { getMatchByShareToken, matchState } from "./matches";
@@ -11,6 +11,7 @@ export const getSharedResult = cache(async (token: string) => {
   if (!/^[A-Za-z0-9_-]{16,64}$/.test(token)) return null;
   const match = await getMatchByShareToken(token);
   if (!match || match.status !== "finished") return null;
+  if (!isGameType(match.gameType)) return null;
   const state = matchState(match);
   const game = getGame(match.gameType);
   const ui = getGameUi(match.gameType);

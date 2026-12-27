@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { roundsSummary, formatDart } from "@/games/core/engine";
 import { getGameUi } from "@/components/games/registry";
+import { SeriesLine } from "@/components/SeriesLine";
 import { Logo } from "@/components/Logo";
 import { teamColor } from "@/lib/colors";
 import { playerName, teamPlayers } from "@/lib/match-types";
@@ -58,6 +59,8 @@ export default async function SharedResultPage({ params }: PageProps<"/r/[token]
           ))}
         </div>
       </section>
+
+      <SeriesLine match={match} />
 
       <section>
         <h2 className="mb-3 text-lg font-semibold">Sluttstilling</h2>

@@ -2,13 +2,54 @@ import Link from "next/link";
 import { fieldName } from "@/games/core/engine";
 import { teamColor } from "@/lib/colors";
 import { formatDate } from "@/lib/format";
-import type { FormPoint, HeadToHead, PlayerStats } from "@/lib/stats/compute";
+import type { HeadToHead, PlayerStats } from "@/lib/stats/compute";
 
 const num2 = new Intl.NumberFormat("nb-NO", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 export const fmtMpr = (x: number) => num2.format(x);
 export const fmtPct = (x: number) => `${Math.round(x * 100)} %`;
 
-export function StatsTabs({ active }: { active: "meg" | "gjengen" | "spiller" }) {
+export const STAT_GAMES = { mickey: "Mickey Mouse", "501": "501", "301": "301" } as const;
+export type StatGame = keyof typeof STAT_GAMES;
+/** Egen liste: JavaScript legger nøkler som ligner tall først i et objekt. */
+const STAT_GAME_ORDER: StatGame[] = ["mickey", "501", "301"];
+
+export function parseStatGame(value: string | string[] | undefined): StatGame {
+  return value === "501" || value === "301" ? value : "mickey";
+}
+
+/** Lenke til en statistikkside med valgt spill. Mickey Mouse er standard og står ikke i adressen. */
+export function statHref(path: string, game: StatGame, params: Record<string, string | undefined> = {}): string {
+  const q = new URLSearchParams();
+  if (game !== "mickey") q.set("spill", game);
+  for (const [k, v] of Object.entries(params)) if (v) q.set(k, v);
+  return q.size ? `${path}?${q}` : path;
+}
+
+export function Pill({ href, active, children }: { href: string; active: boolean; children: React.ReactNode }) {
+  return (
+    <Link
+      href={href}
+      aria-current={active ? "true" : undefined}
+      className={`rounded-full px-3 py-1.5 text-sm font-medium ${active ? "bg-accent text-accent-ink" : "bg-panel-2 text-muted hover:text-white"}`}
+    >
+      {children}
+    </Link>
+  );
+}
+
+export function GamePills({ path, game, params }: { path: string; game: StatGame; params?: Record<string, string | undefined> }) {
+  return (
+    <div className="mb-4 flex flex-wrap gap-2" aria-label="Spill">
+      {STAT_GAME_ORDER.map((g) => (
+        <Pill key={g} href={statHref(path, g, params)} active={g === game}>
+          {STAT_GAMES[g]}
+        </Pill>
+      ))}
+    </div>
+  );
+}
+
+export function StatsTabs({ active, game }: { active: "meg" | "gjengen" | "spiller"; game: StatGame }) {
   const tab = (href: string, label: string, on: boolean) => (
     <Link
       href={href}
@@ -19,13 +60,13 @@ export function StatsTabs({ active }: { active: "meg" | "gjengen" | "spiller" })
   );
   return (
     <nav className="mb-6 flex gap-1 rounded-xl border border-line bg-panel p-1" aria-label="Statistikk">
-      {tab("/statistikk", "Min statistikk", active === "meg")}
-      {tab("/statistikk/gjengen", "Gjengen", active === "gjengen")}
+      {tab(statHref("/statistikk", game), "Min statistikk", active === "meg")}
+      {tab(statHref("/statistikk/gjengen", game), "Gjengen", active === "gjengen")}
     </nav>
   );
 }
 
-function Tile({ label, value, hint }: { label: string; value: string; hint?: string }) {
+export function Tile({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
     <div className="rounded-2xl border border-line bg-panel p-3 sm:p-4">
       <div className="tabular text-xl font-bold sm:text-3xl">{value}</div>
@@ -35,7 +76,7 @@ function Tile({ label, value, hint }: { label: string; value: string; hint?: str
   );
 }
 
-function Section({ title, sub, children }: { title: string; sub?: string; children: React.ReactNode }) {
+export function Section({ title, sub, children }: { title: string; sub?: string; children: React.ReactNode }) {
   return (
     <section className="rounded-2xl border border-line bg-panel p-4 sm:p-5">
       <h2 className="font-semibold">{title}</h2>
@@ -140,9 +181,16 @@ export function PlayerStatsView({ stats, h2h }: { stats: PlayerStats; h2h: HeadT
       </div>
 
       <Section title="Form" sub={`Merker per runde i de ${stats.form.length} siste kampene`}>
-        <FormChart points={stats.form} />
+        <FormChart points={stats.form.map((p) => ({ ...p, value: p.mpr }))} unit="merker per runde" step={1} min={3} format={fmtMpr} />
       </Section>
 
+      <HeadToHeadSection h2h={h2h} game="mickey" />
+    </div>
+  );
+}
+
+export function HeadToHeadSection({ h2h, game }: { h2h: HeadToHead[]; game: StatGame }) {
+  return (
       <Section title="Innbyrdes oppgjør" sub="Seire og tap mot hver venn (når dere var på hvert sitt lag)">
         {h2h.length === 0 ? (
           <p className="text-sm text-muted">Ingen ferdige kamper mot andre registrerte spillere ennå.</p>
@@ -152,7 +200,7 @@ export function PlayerStatsView({ stats, h2h }: { stats: PlayerStats; h2h: HeadT
               const total = r.wins + r.losses;
               return (
                 <li key={r.opponent.id} className="flex items-center gap-3 py-2">
-                  <Link href={`/statistikk/spiller/${r.opponent.id}`} className="w-28 shrink-0 truncate font-medium hover:text-accent">
+                  <Link href={statHref(`/statistikk/spiller/${r.opponent.id}`, game)} className="w-28 shrink-0 truncate font-medium hover:text-accent">
                     {r.opponent.name}
                   </Link>
                   <span className="flex h-3 flex-1 overflow-hidden rounded-full bg-bg">
@@ -168,26 +216,32 @@ export function PlayerStatsView({ stats, h2h }: { stats: PlayerStats; h2h: HeadT
           </ul>
         )}
       </Section>
-    </div>
   );
 }
 
-/** Enkel linjegraf over merker per runde (skala 0–3, større ved høyt snitt), med prikker for seier/tap/pågår. */
-function FormChart({ points }: { points: FormPoint[] }) {
+interface ChartPoint {
+  matchId: string;
+  date: Date;
+  value: number;
+  won: boolean | null;
+}
+
+/** Enkel linjegraf over snittet per kamp, med prikker for seier/tap/uavgjort. Skalaen går minst til `min`, med en linje per `step`. */
+export function FormChart({ points, unit, step, min, format }: { points: ChartPoint[]; unit: string; step: number; min: number; format: (x: number) => string }) {
   if (points.length === 0) return <p className="text-sm text-muted">Ingen kamper ennå.</p>;
   const W = 600;
   const H = 180;
   const pad = { l: 40, r: 14, t: 14, b: 14 };
   const x = (i: number) => (points.length === 1 ? (pad.l + W - pad.r) / 2 : pad.l + (i / (points.length - 1)) * (W - pad.l - pad.r));
-  const top = Math.max(3, Math.ceil(Math.max(...points.map((p) => p.mpr))));
+  const top = Math.max(min, Math.ceil(Math.max(...points.map((p) => p.value)) / step) * step);
   const y = (v: number) => pad.t + (1 - Math.min(v, top) / top) * (H - pad.t - pad.b);
-  const line = points.map((p, i) => `${x(i)},${y(p.mpr)}`).join(" ");
-  const avg = points.reduce((a, p) => a + p.mpr, 0) / points.length;
+  const line = points.map((p, i) => `${x(i)},${y(p.value)}`).join(" ");
+  const avg = points.reduce((a, p) => a + p.value, 0) / points.length;
 
   return (
     <div>
       <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="img" aria-label="Form over de siste kampene">
-        {Array.from({ length: top + 1 }, (_, v) => v).map((v) => (
+        {Array.from({ length: top / step + 1 }, (_, i) => i * step).map((v) => (
           <g key={v}>
             <line x1={pad.l} x2={W - pad.r} y1={y(v)} y2={y(v)} stroke="#263247" strokeDasharray={v === 0 ? undefined : "4 4"} />
             <text x={pad.l - 10} y={y(v) + 6} textAnchor="end" fontSize="18" fill="#8a99b3">
@@ -200,8 +254,8 @@ function FormChart({ points }: { points: FormPoint[] }) {
         {points.map((p, i) => (
           <g key={p.matchId}>
             <a href={`/kamp/${p.matchId}`}>
-              <circle cx={x(i)} cy={y(p.mpr)} r="7" fill={p.won === null ? "#8a99b3" : p.won ? "#34d399" : "#f43f5e"} stroke="#0a0e15" strokeWidth="2">
-                <title>{`${formatDate(p.date)}: ${fmtMpr(p.mpr)} merker per runde${p.won === null ? " (pågår)" : p.won ? " (seier)" : " (tap)"}`}</title>
+              <circle cx={x(i)} cy={y(p.value)} r="7" fill={p.won === null ? "#8a99b3" : p.won ? "#34d399" : "#f43f5e"} stroke="#0a0e15" strokeWidth="2">
+                <title>{`${formatDate(p.date)}: ${format(p.value)} ${unit}${p.won === null ? " (ikke avgjort)" : p.won ? " (seier)" : " (tap)"}`}</title>
               </circle>
             </a>
           </g>
@@ -210,8 +264,8 @@ function FormChart({ points }: { points: FormPoint[] }) {
       <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
         <span><span className="inline-block h-2.5 w-2.5 rounded-full bg-ok" /> Seier</span>
         <span><span className="inline-block h-2.5 w-2.5 rounded-full bg-danger" /> Tap</span>
-        <span><span className="inline-block h-2.5 w-2.5 rounded-full bg-muted" /> Pågår</span>
-        <span><span className="inline-block h-0.5 w-4 align-middle" style={{ background: teamColor(0) }} /> Snitt {fmtMpr(avg)}</span>
+        <span><span className="inline-block h-2.5 w-2.5 rounded-full bg-muted" /> Ikke avgjort</span>
+        <span><span className="inline-block h-0.5 w-4 align-middle" style={{ background: teamColor(0) }} /> Snitt {format(avg)}</span>
       </div>
     </div>
   );

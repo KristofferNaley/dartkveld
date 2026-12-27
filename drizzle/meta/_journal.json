@@ -64,6 +64,13 @@
       "when": 1798291804962,
       "tag": "0008_behold_kamper",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798402967796,
+      "tag": "0009_serier_og_startlag",
+      "breakpoints": true
     }
   ]
 }

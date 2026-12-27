@@ -1,7 +1,8 @@
 import Link from "next/link";
-import { getGame } from "@/games";
+import { gameName } from "@/games";
 import { teamColor } from "@/lib/colors";
 import { formatDateTime } from "@/lib/format";
+import { formatName } from "@/lib/series";
 import type { listMatchesForGroup } from "@/lib/matches";
 
 type Item = Awaited<ReturnType<typeof listMatchesForGroup>>[number];
@@ -19,7 +20,8 @@ export function MatchList({ matches, empty }: { matches: Item[]; empty: string }
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap gap-x-2 text-sm text-muted">
                   <span className="tabular font-semibold text-white">#{m.number}</span>
-                  <span>{getGame(m.gameType).name}</span>
+                  <span>{gameName(m.gameType)}</span>
+                  {m.legsToWin > 1 && <span>· {formatName(m.legsToWin, m.teams.length)}, leg {m.leg}</span>}
                   <span>·</span>
                   <span>{formatDateTime(m.createdAt)}</span>
                   <span>·</span>
@@ -41,6 +43,8 @@ export function MatchList({ matches, empty }: { matches: Item[]; empty: string }
                 <span className="rounded-full bg-ok/15 px-2.5 py-1 text-xs font-semibold text-ok">Seier</span>
               ) : winner ? (
                 <span className="rounded-full bg-panel-2 px-2.5 py-1 text-xs text-muted">{winner.players.join(" & ")} vant</span>
+              ) : m.status === "abandoned" ? (
+                <span className="rounded-full bg-panel-2 px-2.5 py-1 text-xs text-muted">Avbrutt</span>
               ) : null}
             </Link>
           </li>

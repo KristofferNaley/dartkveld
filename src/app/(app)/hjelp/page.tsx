@@ -71,12 +71,31 @@ export default function HelpPage() {
             Pil som spretter ut eller faller ned før den er hentet, teller ikke og kastes ikke på nytt. Før den som <strong>Bom</strong>.
           </p>
           <p>
-            Kast om bull hvem som starter, og sett vinneren på <strong>Lag 1</strong>. En kamp er ett leg. Spiller dere best av flere, bytter
-            dere på hvem som er Lag 1.
+            Kast om bull hvem som starter, og sett vinneren på <strong>Lag 1</strong>. Under Ny kamp flytter du et lag med <strong>Flytt opp</strong>.
+          </p>
+          <p>
+            Kan runden avslutte kampen, foreslår appen en <strong>utsjekk</strong> ved siden av navnet på den som kaster. Forslaget oppdateres etter hver pil.
           </p>
           <p>
             Dobbel ut følger regelverkene til DRA (2026) og World Darts Federation. På tastaturet velger du <strong>Single</strong>,{" "}
             <strong>Double</strong> eller <strong>Triple</strong> og så tallet, på samme måte som i Mickey Mouse.
+          </p>
+        </Q>
+        <Q q="Hvordan spiller vi omkamp eller best av 3?">
+          <p>
+            Når en kamp er ferdig, starter <strong>Omkamp</strong> en ny med de samme lagene, og neste lag begynner. En TV som viser kampen, følger med
+            over til den nye.
+          </p>
+          <p>
+            Under <strong>Ny kamp</strong> kan dere velge <strong>Best av 3</strong> eller <strong>Best av 5</strong>. Med tre lag eller flere heter det
+            «Først til 2» og «Først til 3». Hvert leg er en egen kamp i historikken og statistikken, og stillingen i leg vises på mobilen og TV-en.
+          </p>
+          <p>Når neste kamp er startet, kan den forrige ikke angres. Slett den nye først hvis dere må rette noe.</p>
+        </Q>
+        <Q q="Hva gjør vi med en kamp vi ikke blir ferdige med?">
+          <p>
+            Trykk <strong>Avslutt uten vinner</strong> nederst på kampsiden. Kampen teller ikke som spilt, men kastene er med i statistikken. Du kan åpne
+            den igjen senere.
           </p>
         </Q>
         <Q q="Hvordan fører jeg poeng?">
@@ -142,15 +161,20 @@ export default function HelpPage() {
           <p>Appen åpnes da i fullskjerm, uten adresselinje. Mister du nettet midt i en kamp, kan du føre videre. Kastene sendes når nettet er tilbake.</p>
         </Q>
         <Q q="Hva betyr tallene i statistikken?">
-          <p>Statistikksidene gjelder foreløpig bare Mickey Mouse. Kamper og seire på forsiden teller alle spill.</p>
+          <p>Velg Mickey Mouse, 501 eller 301 øverst på statistikksiden. Kamper og seire på forsiden teller alle spill.</p>
           <p>
-            <strong>Merker per runde</strong> er snittet av treff per tre piler, der en dobbel gir 2, en trippel 3 og Bullseye 2.
+            <strong>Merker per runde</strong> er snittet av treff per tre piler, der en dobbel gir 2, en trippel 3 og Bullseye 2, også når pila telte på
+            Dobbel eller Trippel.
             <strong> Treffprosent</strong> er andelen piler som ga minst ett treff. <strong>Seiersandel</strong> er andelen
             ferdige kamper laget ditt har vunnet.
           </p>
           <p>
             <strong>Favorittfelt</strong> er feltet du treffer oftest, regnet på tallet pila faktisk traff. <strong>Gjengen</strong> viser tabell, innbyrdes
-            oppgjør, «Kveldens beste» og titler for alle som har spilt.
+            oppgjør, «Kveldens beste» og titler for alle som har spilt. De fleste titlene regnes i andel og krever minst 10 runder.
+          </p>
+          <p>
+            I <strong>501 og 301</strong> er <strong>snittet</strong> poeng per tre piler, og en bust teller som tre piler uten poeng.{" "}
+            <strong>Første 9 piler</strong> er snittet i de tre første rundene. <strong>Høyeste utsjekk</strong> er den beste runden som vant en kamp.
           </p>
         </Q>
         <Q q="Jeg har glemt passordet">

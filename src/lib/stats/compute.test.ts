@@ -152,13 +152,28 @@ describe("gjengen", () => {
   });
 
   it("titler deles bare ut når noen kvalifiserer", () => {
-    const t = titles(users, darts, matches, BULL);
+    const t = titles(users, darts, matches, BULL, 1);
     const byKey = Object.fromEntries(t.map((x) => [x.key, x.user.id]));
     expect(byKey.maskinen).toBe("ola");
     expect(byKey.bull).toBe("kari");
-    expect(byKey.bom).toBe("kari"); // Kari og Per har 1 hver; første i listen vinner ved likhet
+    expect(byKey.bom).toBe("per"); // Per bommet på alle rundene sine, Kari på én av tre
     expect(byKey.vinner).toBeUndefined(); // ingen har 3 kamper
     expect(byKey.stabil).toBeUndefined();
+  });
+});
+
+describe("titler i andel", () => {
+  const many = (matchId: string, userId: string, rounds: number, perfect: number) =>
+    Array.from({ length: rounds }, (_, r) => turn(matchId, userId, r, r < perfect ? [20, 20, 20] : [MISS, MISS, MISS])).flat();
+
+  it("treffsikkerhet slår oppmøte", () => {
+    const t = titles(users, [...many("m1", "ola", 100, 10), ...many("m1", "kari", 10, 8)], [], BULL);
+    expect(t.find((x) => x.key === "maskinen")).toMatchObject({ user: { id: "kari" }, value: "80 % perfekte" });
+    expect(t.find((x) => x.key === "bom")).toMatchObject({ user: { id: "ola" }, value: "90 % uten treff" });
+  });
+
+  it("for få runder gir ingen tittel", () => {
+    expect(titles(users, many("m1", "kari", 9, 9), [], BULL)).toEqual([]);
   });
 });
 
@@ -174,9 +189,9 @@ describe("merker og tallverdi", () => {
     expect(s.mpr).toBeCloseTo(7);
   });
 
-  it("ring-valg gir 1 merke, og T7 gir 1 merke", () => {
+  it("T20 gir 3 merker også når den teller på Trippel, og T7 gir 1 merke", () => {
     const s = playerStats("ola", [dart(20, 3, true), dart(7, 3, false, 1), dart(14, 1, false, 2)], matches, MICKEY_TARGETS);
-    expect(s.marks).toBe(2);
+    expect(s.marks).toBe(4);
     expect(s.hits).toBe(2); // singlen på 14 er bom
   });
 

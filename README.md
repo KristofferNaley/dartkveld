@@ -136,14 +136,14 @@ src/
 
 ## Statistikk
 
-Statistikksidene gjelder foreløpig bare Mickey Mouse.
+`/statistikk` viser egen statistikk, `/statistikk/gjengen` viser en tabell for alle, og `/statistikk/spiller/[id]` viser en annen spiller. Alt regnes ut fra `throw`-tabellen ved hver visning, i rene funksjoner i `src/lib/stats/compute.ts` og `x01.ts` (med tester). Spillet velges med `?spill=501` eller `?spill=301`, ellers vises Mickey Mouse. Databasen har ingen egne statistikktabeller.
 
-`/statistikk` viser egen statistikk, `/statistikk/gjengen` viser en tabell for alle, og `/statistikk/spiller/[id]` viser en annen spiller. Alt regnes ut fra `throw`-tabellen ved hver visning, i rene funksjoner i `src/lib/stats/compute.ts` (med tester). Databasen har ingen egne statistikktabeller.
-
-- **Treff** er piler som ga minst ett merke. **Merker** er det pila ville gitt på et åpent felt: single 1, dobbel 2, trippel 3, Bull 1, Bullseye 2 (en dobbel/trippel som telte på Dobbel-/Trippel-feltet gir 1).
+- **Treff** er piler som ga minst ett merke. **Merker** er det pila ville gitt på et åpent felt: single 1, dobbel 2, trippel 3, Bull 1, Bullseye 2 (en dobbel/trippel på 15–20 gir det samme når den telte på Dobbel-/Trippel-feltet, og en på 1–14 gir 1).
 - **Merker per runde** er merker delt på antall piler, ganget med 3 (det vanlige målet i cricket-dart, «marks per round»).
 - **Favorittfelt** telles på tallet pila faktisk traff, uansett ring.
 - Bare registrerte brukere er med. Gjester telles ikke. Seier på lag teller for alle på laget, mens kast bare teller for den som kastet.
+- **Titlene** Maskinen, Bull-magneten og Bom-kongen regnes i andel og krever minst 10 hele runder.
+- **501 og 301** spilles av med spillets egne regler, så bust telles riktig. Snittet er poeng per tre piler, og dobbel ut og rett ut er slått sammen.
 - Kast etter midnatt hører til kvelden før («Kveldens beste»).
 
 ## 501- og 301-regler
@@ -152,7 +152,8 @@ Reglene ligger i `src/games/x01/rules.ts`, med tester ved siden av. De følger [
 
 - Rett start. Utsjekk velges per kamp: **dobbel ut** (offisiell regel, Bullseye teller som dobbel 25) eller **rett ut** (egne spilltyper, `x01-501-rett` og `x01-301-rett`).
 - Bust (mer enn man har igjen) stryker hele runden, og turen går videre med en gang. Med dobbel ut er 1 igjen og 0 uten dobbel også bust.
-- En kamp er ett leg. Best av flere leg eller sett, og dobbel inn, er ikke støttet.
+- Forslag til utsjekk ligger i `src/games/x01/checkout.ts` og regnes ut, uten tabell.
+- En kamp er ett leg. Best av 3 eller 5 er flere kamper med samme `series_id` (`src/lib/series.ts`), og det gjelder alle spill. Neste leg og omkamp peker på kampen før med `previous_match_id`, og `start_team` går på rundgang. Sett og dobbel inn er ikke støttet.
 - Snittet på tavla er poeng per tre piler. En bust teller som tre piler uten poeng.
 
 ## Mickey Mouse-regler (slik de er implementert)

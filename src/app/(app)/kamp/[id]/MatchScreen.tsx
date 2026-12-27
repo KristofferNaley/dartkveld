@@ -3,13 +3,15 @@ import Link from "next/link";
 import { useState, useTransition } from "react";
 import { getGameUi } from "@/components/games/registry";
 import { AnnouncementToast } from "@/components/AnnouncementToast";
+import { NextMatchPanel } from "@/components/NextMatchPanel";
+import { SeriesLine } from "@/components/SeriesLine";
 import { SharePanel } from "@/components/SharePanel";
 import { TurnBanner } from "@/components/TurnBanner";
-import { buttonClass, ErrorText } from "@/components/ui";
+import { Button, buttonClass, ErrorText } from "@/components/ui";
 import { useAnnouncement } from "@/hooks/useAnnouncement";
 import { useScoring } from "@/hooks/useScoring";
 import { teamPlayers, type MatchDTO } from "@/lib/match-types";
-import { deleteMatchAction } from "./actions";
+import { deleteMatchAction, setAbandonedAction } from "./actions";
 
 export function MatchScreen({
   initial,
@@ -22,12 +24,15 @@ export function MatchScreen({
   isOwner: boolean;
   appUrl: string;
 }) {
-  const { match, confirmed, state, game, throwDarts, undo, error, syncing, offline, waiting } = useScoring(initial);
-  const [shareToken, setShareToken] = useState<string | null | undefined>(undefined);
-  const [deleting, startDelete] = useTransition();
+  const { refresh, match, confirmed, state, game, throwDarts, undo, error, syncing, offline, waiting } = useScoring(initial);
+  // Lenken etter et trykk her. Den gjelder bare så lenge serveren har samme lenke som da. Åpnes og avsluttes kampen på nytt, er lenken en ny.
+  const [changedToken, setChangedToken] = useState<{ replaces: string | null; token: string | null } | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [busy, startAction] = useTransition();
   const ui = getGameUi(match.gameType);
   const { announcement, dismiss } = useAnnouncement(match, state, game);
-  const token = shareToken === undefined ? confirmed.shareToken : shareToken;
+  const token = changedToken && changedToken.replaces === confirmed.shareToken ? changedToken.token : confirmed.shareToken;
+  const abandoned = confirmed.status === "abandoned";
   const winner = state.winnerTeamIndex !== null ? teamPlayers(match.teams[state.winnerTeamIndex]) : null;
 
   const savedText = `Opprettet av ${match.ownerName} · ${syncing ? "Lagrer ..." : "Alle kast er lagret"}`;
@@ -48,6 +53,14 @@ export function MatchScreen({
     if (state.finished && !confirm("Kampen er ferdig. Vil du angre siste kast og åpne den igjen? En delt lenke til resultatet slutter å virke.")) return;
     undo();
   };
+
+  const setAbandoned = (value: boolean) =>
+    startAction(async () => {
+      setActionError(null);
+      const res = await setAbandonedAction(match.id, value).catch(() => ({ error: "Får ikke kontakt. Prøv igjen." }));
+      if (res.error) setActionError(res.error);
+      await refresh();
+    });
 
   return (
     <div className="space-y-4 max-sm:-mt-5 max-sm:space-y-1.5">
@@ -102,12 +115,23 @@ export function MatchScreen({
 
       <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]">
         <div className="space-y-4 max-sm:space-y-2 lg:order-2">
+          <SeriesLine match={match} />
           <TurnBanner match={match} state={state} />
-          {canScore ? (
+          {confirmed.status === "finished" && !syncing && <NextMatchPanel match={confirmed} canScore={canScore} />}
+          {abandoned ? (
+            <div className="space-y-3 rounded-xl bg-panel p-3 text-sm text-muted">
+              <p>Kampen ble avsluttet uten vinner. Den teller ikke som spilt, men kastene er med i statistikken.</p>
+              {canScore && (
+                <Button variant="secondary" disabled={busy} onClick={() => setAbandoned(false)}>
+                  Gjenåpne kampen
+                </Button>
+              )}
+            </div>
+          ) : canScore ? (
             <ui.Keypad
               disabled={state.finished}
               dartsLeft={state.finished ? 0 : game.dartsPerTurn - state.turn.dartIndex}
-              canUndo={match.throws.length > 0}
+              canUndo={match.throws.length > 0 && !match.next}
               onDarts={throwDarts}
               onUndo={confirmUndo}
             />
@@ -121,7 +145,7 @@ export function MatchScreen({
               token={token}
               isOwner={isOwner}
               title={`${winner} vant ${game.name}`}
-              onTokenChange={setShareToken}
+              onTokenChange={(t) => setChangedToken({ replaces: confirmed.shareToken, token: t })}
             />
           )}
         </div>
@@ -130,20 +154,40 @@ export function MatchScreen({
         </div>
       </div>
 
-      {isOwner && (
-        <div className="pt-6 text-center">
-          <button
-            type="button"
-            disabled={deleting}
-            className="text-sm text-muted underline hover:text-danger"
-            onClick={() => {
-              if (confirm("Slette kampen og alle kast? Dette kan ikke angres.")) startDelete(async () => void (await deleteMatchAction(match.id)));
-            }}
-          >
-            Slett kamp
-          </button>
+      <div className="space-y-2 pt-6">
+        <ErrorText>{actionError}</ErrorText>
+        <div className="flex flex-wrap justify-center gap-x-6 gap-y-3">
+          {canScore && confirmed.status === "active" && !state.finished && (
+            <button
+              type="button"
+              disabled={busy || syncing}
+              className="min-h-11 text-sm text-muted underline hover:text-white disabled:opacity-40"
+              onClick={() => {
+                if (confirm("Avslutte kampen uten vinner? Kastene beholdes, og kampen kan åpnes igjen.")) setAbandoned(true);
+              }}
+            >
+              Avslutt uten vinner
+            </button>
+          )}
+          {isOwner && (
+            <button
+              type="button"
+              disabled={busy}
+              className="min-h-11 text-sm text-muted underline hover:text-danger disabled:opacity-40"
+              onClick={() => {
+                if (!confirm("Slette kampen og alle kast? Dette kan ikke angres.")) return;
+                startAction(async () => {
+                  setActionError(null);
+                  const res = await deleteMatchAction(match.id).catch(() => ({ error: "Får ikke kontakt. Prøv igjen." }));
+                  if (res?.error) setActionError(res.error);
+                });
+              }}
+            >
+              Slett kamp
+            </button>
+          )}
         </div>
-      )}
+      </div>
     </div>
   );
 }

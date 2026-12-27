@@ -8,7 +8,7 @@
  *   går tilbake til det den var før runden, og turen går videre uten at resten av pilene kastes.
  * - Rett ut (egne spilltyper, ikke offisiell regel): hvilken som helst pil kan ta stillingen til 0, og
  *   det er lov å stå igjen med 1. Bare mer poeng enn man har igjen er bust.
- * - Utsjekk avslutter runden og kampen. En kamp er ett leg.
+ * - Utsjekk avslutter runden og kampen. En kamp er ett leg, og flere leg henger sammen i en serie (se src/lib/series.ts).
  */
 import { advanceTurn, firstTurn, validateDart, validateSetup } from "../core/engine";
 import {
@@ -31,6 +31,8 @@ export interface X01TeamState {
 
 export interface X01State extends BaseGameState {
   startScore: number;
+  /** Rett ut: hvilken som helst pil kan ta stillingen til 0 */
+  straightOut: boolean;
   teams: X01TeamState[];
   /** Det laget som kaster nå hadde igjen før runden. Dit går stillingen tilbake ved bust. */
   visitStart: number;
@@ -90,6 +92,7 @@ function createX01(startScore: number, straightOut = false): Game<X01State> {
         finished: false,
         winnerTeamIndex: null,
         startScore,
+        straightOut,
         visitStart: startScore,
         teams: setup.teams.map(() => ({ remaining: startScore })),
       };

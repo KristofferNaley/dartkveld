@@ -12,6 +12,7 @@ import {
   timestamp,
   unique,
   uuid,
+  type AnyPgColumn,
 } from "drizzle-orm/pg-core";
 
 // ---------------------------------------------------------------------------
@@ -136,15 +137,25 @@ export const match = pgTable(
     // Kampkode (f.eks. K7Q2X) som lar en TV vise kampen på /tv uten innlogging
     code: text("code").notNull().unique(),
     gameType: text("game_type").notNull(),
-    status: text("status", { enum: ["active", "finished"] }).notNull().default("active"),
+    status: text("status", { enum: ["active", "finished", "abandoned"] }).notNull().default("active"),
     // Null når den som opprettet kampen er slettet. Kampen og kastene blir stående for de andre.
     ownerId: text("owner_id").references(() => user.id, { onDelete: "set null" }),
     shareToken: text("share_token").unique(),
     winnerTeamId: uuid("winner_team_id"),
+    // Laget som kaster først (0-basert). Går på rundgang ved neste leg og omkamp.
+    startTeam: smallint("start_team").notNull().default(0),
+    // Serie: legene er egne kamper med samme series_id. legs_to_win = 1 er en enkeltkamp uten serie.
+    seriesId: uuid("series_id"),
+    leg: smallint("leg").notNull().default(1),
+    legsToWin: smallint("legs_to_win").notNull().default(1),
+    // Kampen denne følger etter (neste leg eller omkamp). Unik, så to telefoner ikke starter hver sin.
+    previousMatchId: uuid("previous_match_id")
+      .unique()
+      .references((): AnyPgColumn => match.id, { onDelete: "set null" }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     finishedAt: timestamp("finished_at", { withTimezone: true }),
   },
-  (t) => [index("match_owner_idx").on(t.ownerId), index("match_group_idx").on(t.groupId)],
+  (t) => [index("match_owner_idx").on(t.ownerId), index("match_group_idx").on(t.groupId), index("match_series_idx").on(t.seriesId)],
 );
 
 export const team = pgTable(

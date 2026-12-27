@@ -1,11 +1,12 @@
-import Link from "next/link";
 import { PageTitle } from "@/components/ui";
-import { PlayerStatsView, StatsTabs } from "@/components/stats/StatsViews";
+import { GamePills, parseStatGame, Pill, PlayerStatsView, STAT_GAMES, statHref, StatsTabs } from "@/components/stats/StatsViews";
+import { X01StatsView } from "@/components/stats/X01StatsView";
 import { mickeyMouse } from "@/games/mickey-mouse/rules";
 import { requireGroup } from "@/lib/groups";
 import { requireUser } from "@/lib/session";
 import { headToHead, playerStats } from "@/lib/stats/compute";
-import { loadStatsData } from "@/lib/stats/queries";
+import { loadStatsData, loadX01Data } from "@/lib/stats/queries";
+import { x01PlayerStats, x01Visits } from "@/lib/stats/x01";
 
 export const metadata = { title: "Statistikk" };
 
@@ -15,19 +16,28 @@ export default async function MyStatsPage({ searchParams }: PageProps<"/statisti
   const sp = await searchParams;
   // Egen statistikk kan vises for bare den aktive gruppa eller for alle gruppene dine
   const all = sp.gruppe === "alle";
-  const data = await loadStatsData(mickeyMouse.type, all ? null : group.id);
-  const stats = playerStats(me.id, data.darts, data.matches, mickeyMouse.targets);
-  const pill = (active: boolean) =>
-    `rounded-full px-3 py-1.5 text-sm font-medium ${active ? "bg-accent text-accent-ink" : "bg-panel-2 text-muted hover:text-white"}`;
+  const game = parseStatGame(sp.spill);
+  const groupId = all ? null : group.id;
   return (
     <div>
-      <PageTitle sub={`${mickeyMouse.name} · bare kast fra innloggede spillere`}>Statistikk</PageTitle>
-      <StatsTabs active="meg" />
+      <PageTitle sub={`${STAT_GAMES[game]} · bare kast fra innloggede spillere`}>Statistikk</PageTitle>
+      <StatsTabs active="meg" game={game} />
+      <GamePills path="/statistikk" game={game} params={{ gruppe: all ? "alle" : undefined }} />
       <div className="mb-4 flex flex-wrap gap-2" aria-label="Utvalg">
-        <Link href="/statistikk" className={pill(!all)}>{group.name}</Link>
-        <Link href="/statistikk?gruppe=alle" className={pill(all)}>Alle gruppene mine</Link>
+        <Pill href={statHref("/statistikk", game)} active={!all}>{group.name}</Pill>
+        <Pill href={statHref("/statistikk", game, { gruppe: "alle" })} active={all}>Alle gruppene mine</Pill>
       </div>
-      <PlayerStatsView stats={stats} h2h={headToHead(me.id, data.users, data.matches)} />
+      {game === "mickey" ? <MyMickey userId={me.id} groupId={groupId} /> : <MyX01 userId={me.id} groupId={groupId} game={game} />}
     </div>
   );
+}
+
+async function MyMickey({ userId, groupId }: { userId: string; groupId: string | null }) {
+  const data = await loadStatsData(mickeyMouse.type, groupId);
+  return <PlayerStatsView stats={playerStats(userId, data.darts, data.matches, mickeyMouse.targets)} h2h={headToHead(userId, data.users, data.matches)} />;
+}
+
+async function MyX01({ userId, groupId, game }: { userId: string; groupId: string | null; game: "501" | "301" }) {
+  const data = await loadX01Data(game, groupId);
+  return <X01StatsView stats={x01PlayerStats(userId, x01Visits(data.matches), data.matches)} h2h={headToHead(userId, data.users, data.matches)} game={game} />;
 }

@@ -2,6 +2,7 @@
 import { useState, useTransition } from "react";
 import { GAMES, SELECTABLE_GAME_TYPES, type GameType } from "@/games";
 import { teamColor } from "@/lib/colors";
+import { formatName, LEGS_TO_WIN } from "@/lib/series";
 import { Button, Card, ErrorText, inputClass } from "@/components/ui";
 import { createMatchAction } from "./actions";
 
@@ -28,6 +29,7 @@ export function NewMatchForm({ users, me }: { users: User[]; me: User }) {
     { key: key(), players: [{ key: key(), kind: "user", userId: me.id, name: me.name }] },
     { key: key(), players: [] },
   ]);
+  const [legsToWin, setLegsToWin] = useState<number>(1);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const straightOutType = GAMES[card].straightOutType as GameType | undefined;
@@ -40,10 +42,19 @@ export function NewMatchForm({ users, me }: { users: User[]; me: User }) {
     setTeams((ts) => ts.map((t, i) => (i === index ? { ...fn(t) } : t)));
   }
 
+  function moveUp(index: number) {
+    setTeams((ts) => {
+      const next = [...ts];
+      [next[index - 1], next[index]] = [next[index], next[index - 1]];
+      return next;
+    });
+  }
+
   function submit() {
     setError(null);
     const payload = {
       gameType,
+      legsToWin,
       teams: teams.map((t) => ({
         players: t.players.map((p) => (p.kind === "user" ? { kind: "user", userId: p.userId } : { kind: "guest", name: p.name })),
       })),
@@ -92,7 +103,27 @@ export function NewMatchForm({ users, me }: { users: User[]; me: User }) {
             </div>
           </div>
         )}
+        <div className="mt-4">
+          <h3 className="mb-2 text-sm font-semibold">Lengde</h3>
+          <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="Lengde">
+            {LEGS_TO_WIN.map((n) => (
+              <button
+                key={n}
+                type="button"
+                role="radio"
+                aria-checked={legsToWin === n}
+                onClick={() => setLegsToWin(n)}
+                className={`touch-pad min-h-12 rounded-xl border px-2 text-sm font-semibold ${legsToWin === n ? "border-accent bg-accent/10" : "border-line bg-bg"}`}
+              >
+                {formatName(n, teams.length)}
+              </button>
+            ))}
+          </div>
+          {legsToWin > 1 && <p className="mt-2 text-sm text-muted">Første lag med {legsToWin} vunne leg vinner. Laget som starter, bytter for hvert leg.</p>}
+        </div>
       </Card>
+
+      <p className="text-sm text-muted">Lag 1 kaster først. Bruk «Flytt opp» for å bytte rekkefølge.</p>
 
       <div className="grid gap-4 md:grid-cols-2">
         {teams.map((team, ti) => (
@@ -103,6 +134,7 @@ export function NewMatchForm({ users, me }: { users: User[]; me: User }) {
             users={users.filter((u) => !chosen.has(u.id))}
             canRemove={teams.length > game.minTeams}
             onChange={(fn) => update(ti, fn)}
+            onMoveUp={() => moveUp(ti)}
             onRemove={() => setTeams((ts) => ts.filter((_, i) => i !== ti))}
           />
         ))}
@@ -132,6 +164,7 @@ function TeamEditor({
   users,
   canRemove,
   onChange,
+  onMoveUp,
   onRemove,
 }: {
   team: Team;
@@ -139,6 +172,7 @@ function TeamEditor({
   users: User[];
   canRemove: boolean;
   onChange: (fn: (t: Team) => Team) => void;
+  onMoveUp: () => void;
   onRemove: () => void;
 }) {
   const [guest, setGuest] = useState("");
@@ -149,6 +183,11 @@ function TeamEditor({
       <div className="flex items-center gap-2">
         <span className="h-4 w-4 shrink-0 rounded-full" style={{ background: teamColor(index) }} />
         <h3 className="flex-1 text-lg font-bold">Lag {index + 1}</h3>
+        {index > 0 && (
+          <Button variant="ghost" size="sm" onClick={onMoveUp} aria-label={`Flytt Lag ${index + 1} opp`}>
+            ↑ Flytt opp
+          </Button>
+        )}
         {canRemove && (
           <Button variant="ghost" size="sm" onClick={onRemove} aria-label="Fjern lag">
             Fjern

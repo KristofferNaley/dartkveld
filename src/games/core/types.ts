@@ -40,6 +40,8 @@ export interface TeamSetup {
 
 export interface MatchSetup {
   teams: TeamSetup[];
+  /** Laget som kaster først (0-basert). Mangler den, starter det første laget. */
+  startTeam?: number;
 }
 
 /** Hvem som skal kaste neste pil. round er 0-basert. */

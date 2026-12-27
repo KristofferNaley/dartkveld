@@ -4,7 +4,7 @@
  * Definisjoner:
  * - Treff: pila ga minst ett merke (alt unntatt «Bom», og unntatt en single på 1–14).
  * - Merker: antall treff pila ville gitt på et åpent felt: single 1, dobbel 2, trippel 3,
- *   Bull 1, Bullseye 2. En dobbel/trippel som telte på Dobbel-/Trippel-feltet gir 1 merke.
+ *   Bull 1, Bullseye 2. En dobbel/trippel på 15–20 gir 2/3 også når den telte på Dobbel-/Trippel-feltet.
  *   Merker regnes uten å ta hensyn til om feltet allerede var lukket.
  * - Merker per runde: merker / piler × 3 (vanlig mål i cricket-dart, «marks per round»).
  * - Favorittfelt: telles på tallet pila faktisk traff, uansett ring.
@@ -61,7 +61,7 @@ export interface FormPoint {
   hits: number;
   marks: number;
   mpr: number;
-  won: boolean | null; // null = kampen pågår
+  won: boolean | null; // null = kampen pågår eller ble avbrutt
 }
 
 export interface PlayerStats {
@@ -318,8 +318,16 @@ function std(values: number[]): number {
   return Math.sqrt(values.reduce((a, v) => a + (v - mean) ** 2, 0) / values.length);
 }
 
-/** Morsomme titler. En tittel vises bare når noen faktisk kvalifiserer. */
-export function titles(users: StatUser[], darts: StatDart[], matches: StatMatch[], bullField: Field): Title[] {
+/** Så mange hele runder må man ha kastet for å kunne få en tittel som regnes i andel. */
+export const TITLE_MIN_TURNS = 10;
+
+const percent = (x: number) => `${Math.round(x * 100)} %`;
+
+/**
+ * Morsomme titler. En tittel vises bare når noen faktisk kvalifiserer.
+ * Titlene regnes i andel, så den som spiller oftest ikke vinner dem på oppmøte.
+ */
+export function titles(users: StatUser[], darts: StatDart[], matches: StatMatch[], bullField: Field, minTurns = TITLE_MIN_TURNS): Title[] {
   const stats = users.map((user) => {
     const mine = darts.filter((d) => d.userId === user.id);
     const full = turnsOf(mine).filter((t) => t.darts === 3);
@@ -333,9 +341,10 @@ export function titles(users: StatUser[], darts: StatDart[], matches: StatMatch[
     const mprs = [...perMatch.values()].filter((s) => s.darts >= 9).map((s) => (s.marks / s.darts) * 3);
     return {
       user,
-      perfect: full.filter((t) => t.hits === 3).length,
-      blank: full.filter((t) => t.hits === 0).length,
-      bull: mine.filter((d) => landedOn(d, bullField)).length,
+      enough: full.length >= minTurns,
+      perfect: ratio(full.filter((t) => t.hits === 3).length, full.length),
+      blank: ratio(full.filter((t) => t.hits === 0).length, full.length),
+      bull: ratio(mine.filter((d) => landedOn(d, bullField)).length, mine.length),
       stability: mprs.length >= 3 ? std(mprs) : null,
       ...matchRecord(user.id, matches),
     };
@@ -356,20 +365,27 @@ export function titles(users: StatUser[], darts: StatDart[], matches: StatMatch[
     return pick ? { pick, score: pickScore } : null;
   };
 
-  const machine = best(stats, (s) => (s.perfect > 0 ? s.perfect : null));
+  const machine = best(stats, (s) => (s.enough && s.perfect > 0 ? s.perfect : null));
   if (machine)
     out.push({
       key: "maskinen",
       emoji: "🔥",
       title: "Maskinen",
-      description: "Flest perfekte runder (3 av 3)",
+      description: `Størst andel perfekte runder (minst ${minTurns} runder)`,
       user: machine.pick.user,
-      value: `${machine.score} perfekte`,
+      value: `${percent(machine.score)} perfekte`,
     });
 
-  const bull = best(stats, (s) => (s.bull > 0 ? s.bull : null));
+  const bull = best(stats, (s) => (s.enough && s.bull > 0 ? s.bull : null));
   if (bull)
-    out.push({ key: "bull", emoji: "🐂", title: "Bull-magneten", description: "Flest treff på Bull", user: bull.pick.user, value: `${bull.score} på Bull` });
+    out.push({
+      key: "bull",
+      emoji: "🐂",
+      title: "Bull-magneten",
+      description: `Størst andel piler på Bull (minst ${minTurns} runder)`,
+      user: bull.pick.user,
+      value: `${percent(bull.score)} på Bull`,
+    });
 
   const winner = best(stats, (s) => (s.matches >= 3 ? s.winRate : null));
   if (winner)
@@ -393,15 +409,15 @@ export function titles(users: StatUser[], darts: StatDart[], matches: StatMatch[
       value: `±${stable.score.toFixed(2)} merker per runde`,
     });
 
-  const blank = best(stats, (s) => (s.blank > 0 ? s.blank : null));
+  const blank = best(stats, (s) => (s.enough && s.blank > 0 ? s.blank : null));
   if (blank)
     out.push({
       key: "bom",
       emoji: "🙈",
       title: "Bom-kongen",
-      description: "Flest runder med tre bom",
+      description: `Størst andel runder med tre bom (minst ${minTurns} runder)`,
       user: blank.pick.user,
-      value: `${blank.score} runder uten treff`,
+      value: `${percent(blank.score)} uten treff`,
     });
 
   return out;

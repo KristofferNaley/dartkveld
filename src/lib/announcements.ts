@@ -1,7 +1,7 @@
 // Morsomme meldinger etter hver runde. Ren logikk uten React, så den kan testes.
 import type { BaseGameState, LoggedDart } from "@/games/core/types";
 
-export type Tone = "roast" | "wasted" | "meh" | "good" | "great" | "bust" | "win";
+export type Tone = "roast" | "wasted" | "meh" | "single" | "good" | "great" | "bust" | "win";
 
 type Scoring = "marks" | "points";
 
@@ -39,6 +39,11 @@ const MESSAGES: Record<Tone, string[]> = {
     "En av tre. Statistikken er ikke på din side.",
     "Sakte, men sikkert, {spiller}.",
   ],
+  single: [
+    "Én pil, men den satt! Pent, {spiller}.",
+    "{spiller} går for kvalitet foran kvantitet.",
+    "To i veggen, men den ene var fin, {spiller}.",
+  ],
   good: [
     "Pent, {spiller}!",
     "To treff! Nå begynner det å ligne noe.",
@@ -67,13 +72,14 @@ const POINT_MESSAGES: Record<Tone, string[]> = {
   ],
   wasted: [], // finnes bare i treffspill
   meh: ["{poeng} poeng. Det er en start, {spiller}.", "{poeng}. Bedre enn ingenting.", "Sakte, men sikkert, {spiller}: {poeng}."],
+  single: [], // finnes bare i treffspill
   good: ["{poeng} poeng. Pent, {spiller}!", "Solid runde: {poeng}.", "{spiller} har varmet opp med {poeng}."],
   great: ["{poeng}! {spiller} er i fyr og flamme!", "Maskin! {spiller} tar {poeng}.", "Proffnivå, {spiller}: {poeng}!"],
   bust: ["Bust! {spiller} må prøve igjen.", "Bust! Runden til {spiller} strykes.", "For grådig, {spiller}. Bust!"],
   win: ["{spiller} sjekker ut! {lag} vinner!", "Kampen er over: {lag} vinner!", "Gratulerer, {lag}!"],
 };
 
-const EMOJI: Record<Tone, string> = { roast: "🙈", wasted: "🤷", meh: "😐", good: "👍", great: "🔥", bust: "💥", win: "🏆" };
+const EMOJI: Record<Tone, string> = { roast: "🙈", wasted: "🤷", meh: "😐", single: "🎯", good: "👍", great: "🔥", bust: "💥", win: "🏆" };
 
 export function toneForTurn(darts: LoggedDart[], won: boolean, scoring: Scoring = "marks"): Tone {
   if (won) return "win";
@@ -84,10 +90,11 @@ export function toneForTurn(darts: LoggedDart[], won: boolean, scoring: Scoring 
     if (points >= 40) return "good";
     return points > 0 ? "meh" : "roast";
   }
-  const hits = darts.reduce((n, d) => n + d.marks, 0);
-  if (hits >= 3) return "great";
-  if (hits === 2) return "good";
-  if (hits === 1) return "meh";
+  // Meldingene handler om hvor mange piler som traff, ikke hvor mye hver pil var verdt
+  const hits = darts.filter((d) => d.marks > 0);
+  if (hits.length >= 3) return "great";
+  if (hits.length === 2) return "good";
+  if (hits.length === 1) return hits[0].marks > 1 ? "single" : "meh";
   return darts.some((d) => d.field !== 0) ? "wasted" : "roast";
 }
 

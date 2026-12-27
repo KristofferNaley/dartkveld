@@ -1,13 +1,15 @@
 import "server-only";
-import { randomBytes } from "node:crypto";
-import { and, asc, desc, eq, inArray, isNull, or, sql } from "drizzle-orm";
+import { randomBytes, randomUUID } from "node:crypto";
+import { and, asc, desc, eq, inArray, isNull, lte, or, sql } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import { db } from "@/db";
 import { dartThrow, groupMember, match, player, team, user } from "@/db/schema";
 import { replay } from "@/games/core/engine";
 import { GameRuleError, type Dart } from "@/games/core/types";
-import { getGame } from "@/games";
+import { getGame, isGameType } from "@/games";
 import { newMatchCode } from "./codes";
 import { alreadySaved } from "./scoring-queue";
+import { nextStarter, seriesWinner, type Series } from "./series";
 import { setupFromMatch, type MatchDTO } from "./match-types";
 import type { NewMatchInput } from "./validation";
 
@@ -24,6 +26,8 @@ export class MatchError extends Error {
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 type Executor = typeof db | Tx;
 
+const next = alias(match, "next_match");
+
 const DELETED_OWNER = "slettet bruker";
 
 export function teamNameFor(index: number): string {
@@ -32,6 +36,19 @@ export function teamNameFor(index: number): string {
 
 export function newShareToken(): string {
   return randomBytes(18).toString("base64url");
+}
+
+/** Vunne leg per lag til og med dette leget. Null for en enkeltkamp. */
+async function fetchSeries(ex: Executor, row: typeof match.$inferSelect, teams: number): Promise<Series | null> {
+  if (row.legsToWin <= 1 || !row.seriesId) return null;
+  const rows = await ex
+    .select({ position: team.position, wins: sql<number>`count(*)::int` })
+    .from(match)
+    .innerJoin(team, eq(team.id, match.winnerTeamId))
+    .where(and(eq(match.seriesId, row.seriesId), eq(match.status, "finished"), lte(match.leg, row.leg)))
+    .groupBy(team.position);
+  const wins = Array.from({ length: teams }, (_, i) => rows.find((r) => r.position === i)?.wins ?? 0);
+  return { legsToWin: row.legsToWin, leg: row.leg, wins };
 }
 
 async function fetchMatch(ex: Executor, where: ReturnType<typeof eq>): Promise<MatchDTO | null> {
@@ -48,6 +65,8 @@ async function fetchMatch(ex: Executor, where: ReturnType<typeof eq>): Promise<M
   });
   if (!row) return null;
   const last = row.throws.at(-1);
+  const series = await fetchSeries(ex, row, row.teams.length);
+  const [next] = await ex.select({ id: match.id, code: match.code }).from(match).where(eq(match.previousMatchId, row.id));
   return {
     id: row.id,
     number: row.number,
@@ -65,13 +84,16 @@ async function fetchMatch(ex: Executor, where: ReturnType<typeof eq>): Promise<M
       name: t.name,
       players: t.players.map((p) => ({ id: p.id, userId: p.userId, name: p.user?.name ?? p.guestName ?? p.nameSnapshot })),
     })),
+    startTeam: row.startTeam,
+    series,
+    next: next ?? null,
     throws: row.throws.map((t) => ({
       field: t.field,
       multiplier: t.multiplier as Dart["multiplier"],
       ...(t.ring ? { ring: true, ...(t.numberMarks ? { numberMarks: t.numberMarks } : {}) } : {}),
     })),
     lastThrowId: last?.id ?? null,
-    version: `${row.throws.length}.${last?.id ?? 0}.${row.status}.${row.shareToken ? 1 : 0}`,
+    version: `${row.throws.length}.${last?.id ?? 0}.${row.status}.${row.shareToken ? 1 : 0}.${next?.id ?? 0}`,
   };
 }
 
@@ -126,7 +148,7 @@ async function mutate(
 
 export async function registerDarts(matchId: string, userId: string, expectedSeq: number, darts: Dart[], retry = false) {
   const register = async (tx: Tx, m: MatchDTO) => {
-    if (m.status !== "active") throw new MatchError(400, "Kampen er ferdig");
+    if (m.status !== "active") throw new MatchError(400, m.status === "abandoned" ? "Kampen er avbrutt. Gjenåpne den for å føre videre." : "Kampen er ferdig");
     const game = getGame(m.gameType);
     let state = matchState(m);
     const rows: (typeof dartThrow.$inferInsert)[] = [];
@@ -175,6 +197,9 @@ export async function undoLastDart(matchId: string, userId: string, expectedSeq:
       throw new MatchError(409, "Kampen ble oppdatert fra en annen enhet. Sjekk tavla og prøv igjen.", m);
     }
     if (m.throws.length === 0) throw new MatchError(400, "Ingen kast å angre");
+    if (m.status === "abandoned") throw new MatchError(400, "Kampen er avbrutt. Gjenåpne den for å angre.");
+    // Et annet utfall her ville endret stillingen i serien og hvem som starter
+    if (m.next) throw new MatchError(400, "Neste kamp er alt startet. Slett den først.");
     await tx.delete(dartThrow).where(and(eq(dartThrow.matchId, matchId), eq(dartThrow.seq, m.throws.length - 1)));
     if (m.status === "finished") {
       // Kampen er ikke lenger avgjort. Delingslenken trekkes tilbake og lages på nytt når kampen avsluttes.
@@ -191,11 +216,22 @@ export async function undoLastDart(matchId: string, userId: string, expectedSeq:
   });
 }
 
+/** Plassen i en serie. Mangler den, er det første leg eller en enkeltkamp. */
+interface Placement {
+  startTeam: number;
+  previousMatchId: string;
+  series?: { id: string; leg: number };
+}
+
 export async function createMatch(ownerId: string, groupId: string, input: NewMatchInput): Promise<string> {
+  return db.transaction((tx) => insertMatch(tx, ownerId, groupId, input));
+}
+
+async function insertMatch(tx: Tx, ownerId: string, groupId: string, input: NewMatchInput, placement?: Placement): Promise<string> {
   const userIds = input.teams.flatMap((t) => t.players.flatMap((p) => (p.kind === "user" ? [p.userId] : [])));
   // Registrerte spillere må være med i gruppa kampen opprettes i
   const users = userIds.length
-    ? await db
+    ? await tx
         .select({ id: user.id, name: user.name })
         .from(groupMember)
         .innerJoin(user, eq(user.id, groupMember.userId))
@@ -204,33 +240,87 @@ export async function createMatch(ownerId: string, groupId: string, input: NewMa
   const names = new Map(users.map((u) => [u.id, u.name]));
   for (const id of userIds) if (!names.has(id)) throw new MatchError(400, "Alle spillere må være med i gruppa");
 
+  const values = {
+    gameType: input.gameType,
+    ownerId,
+    groupId,
+    startTeam: placement?.startTeam ?? 0,
+    previousMatchId: placement?.previousMatchId ?? null,
+    legsToWin: input.legsToWin,
+    leg: placement?.series?.leg ?? 1,
+    seriesId: input.legsToWin > 1 ? (placement?.series?.id ?? randomUUID()) : null,
+  };
+  // Kampkoden er unik. Kollisjoner er sjeldne (32^5), men prøv på nytt hvis det skjer.
+  let m: { id: string } | undefined;
+  for (let attempt = 0; !m; attempt++) {
+    const rows = await tx
+      .insert(match)
+      .values({ ...values, code: newMatchCode() })
+      .onConflictDoNothing({ target: match.code })
+      .returning({ id: match.id });
+    m = rows[0];
+    if (!m && attempt >= 5) throw new MatchError(500, "Kunne ikke lage kampkode");
+  }
+  const matchId = m.id;
+  for (const [ti, t] of input.teams.entries()) {
+    // Lagene heter alltid Lag 1, Lag 2 ... (deltakerne vises ved siden av)
+    const [tr] = await tx.insert(team).values({ matchId, name: teamNameFor(ti), position: ti }).returning({ id: team.id });
+    await tx.insert(player).values(
+      t.players.map((p, pi) => ({
+        matchId,
+        teamId: tr.id,
+        position: pi,
+        userId: p.kind === "user" ? p.userId : null,
+        guestName: p.kind === "guest" ? p.name : null,
+        nameSnapshot: p.kind === "user" ? names.get(p.userId)! : p.name,
+      })),
+    );
+  }
+  return matchId;
+}
+
+/** Lås kampen og hent den, for endringer som ikke gjelder kast. */
+async function lockForPlayer(tx: Tx, matchId: string, userId: string): Promise<MatchDTO> {
+  await tx.select({ id: match.id }).from(match).where(eq(match.id, matchId)).for("update");
+  const m = await getMatch(matchId, tx);
+  if (!m) throw new MatchError(404, "Fant ikke kampen");
+  if (!canScore(m, userId)) throw new MatchError(403, "Bare deltakere og eier kan gjøre dette");
+  return m;
+}
+
+/**
+ * Starter neste leg i serien, eller en omkamp når kampen eller serien er avgjort. Lagene er de samme,
+ * og neste lag begynner. Er den alt startet fra en annen telefon, returneres den som finnes.
+ */
+export async function startNextMatch(matchId: string, userId: string): Promise<string> {
   return db.transaction(async (tx) => {
-    // Kampkoden er unik. Kollisjoner er sjeldne (32^5), men prøv på nytt hvis det skjer.
-    let m: { id: string } | undefined;
-    for (let attempt = 0; !m; attempt++) {
-      const rows = await tx
-        .insert(match)
-        .values({ gameType: input.gameType, ownerId, groupId, code: newMatchCode() })
-        .onConflictDoNothing({ target: match.code })
-        .returning({ id: match.id });
-      m = rows[0];
-      if (!m && attempt >= 5) throw new MatchError(500, "Kunne ikke lage kampkode");
-    }
-    for (const [ti, t] of input.teams.entries()) {
-      // Lagene heter alltid Lag 1, Lag 2 ... (deltakerne vises ved siden av)
-      const [tr] = await tx.insert(team).values({ matchId: m.id, name: teamNameFor(ti), position: ti }).returning({ id: team.id });
-      await tx.insert(player).values(
-        t.players.map((p, pi) => ({
-          matchId: m.id,
-          teamId: tr.id,
-          position: pi,
-          userId: p.kind === "user" ? p.userId : null,
-          guestName: p.kind === "guest" ? p.name : null,
-          nameSnapshot: p.kind === "user" ? names.get(p.userId)! : p.name,
-        })),
-      );
-    }
-    return m.id;
+    const m = await lockForPlayer(tx, matchId, userId);
+    if (m.next) return m.next.id;
+    if (m.status !== "finished") throw new MatchError(400, "Kampen er ikke ferdig");
+    if (!isGameType(m.gameType)) throw new MatchError(400, "Spillet finnes ikke lenger");
+    const [row] = await tx.select({ seriesId: match.seriesId }).from(match).where(eq(match.id, matchId));
+    const continues = m.series !== null && row.seriesId !== null && seriesWinner(m.series) === null;
+    const teams = m.teams.map((t) => ({
+      players: t.players.map((p) => (p.userId ? { kind: "user" as const, userId: p.userId } : { kind: "guest" as const, name: p.name })),
+    }));
+    const legsToWin = (m.series?.legsToWin ?? 1) as NewMatchInput["legsToWin"];
+    return insertMatch(tx, userId, m.groupId, { gameType: m.gameType, legsToWin, teams }, {
+      startTeam: nextStarter(m.startTeam, m.teams.length),
+      previousMatchId: matchId,
+      series: continues ? { id: row.seriesId!, leg: m.series!.leg + 1 } : undefined,
+    });
+  });
+}
+
+/** Avslutter en pågående kamp uten vinner, eller åpner den igjen. Kastene beholdes. */
+export async function setAbandoned(matchId: string, userId: string, abandoned: boolean) {
+  await db.transaction(async (tx) => {
+    const m = await lockForPlayer(tx, matchId, userId);
+    if (m.status !== (abandoned ? "active" : "abandoned")) throw new MatchError(400, "Kampen ble endret fra en annen enhet");
+    await tx
+      .update(match)
+      .set(abandoned ? { status: "abandoned", finishedAt: new Date() } : { status: "active", finishedAt: null })
+      .where(eq(match.id, matchId));
   });
 }
 
@@ -249,6 +339,13 @@ function managedBy(userId: string) {
 }
 
 export async function deleteMatch(matchId: string, userId: string) {
+  // Et slettet leg midt i serien ville endret stillingen i legene etter
+  const [later] = await db
+    .select({ id: next.id })
+    .from(match)
+    .innerJoin(next, and(eq(next.previousMatchId, match.id), eq(next.seriesId, match.seriesId)))
+    .where(eq(match.id, matchId));
+  if (later) throw new MatchError(400, "Serien har gått videre. Slett det siste leget først.");
   const res = await db.delete(match).where(and(eq(match.id, matchId), managedBy(userId))).returning({ id: match.id });
   if (res.length === 0) throw new MatchError(403, "Bare eieren kan slette kampen");
 }
@@ -282,6 +379,8 @@ export async function listMatchesForGroup(groupId: string, userId: string, limit
     number: r.number,
     ownerName: r.owner?.name ?? DELETED_OWNER,
     gameType: r.gameType,
+    leg: r.leg,
+    legsToWin: r.legsToWin,
     status: r.status,
     createdAt: r.createdAt,
     finishedAt: r.finishedAt,

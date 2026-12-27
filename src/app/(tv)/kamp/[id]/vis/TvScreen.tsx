@@ -1,9 +1,11 @@
 "use client";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { getGame } from "@/games";
 import { replay } from "@/games/core/engine";
 import { getGameUi } from "@/components/games/registry";
+import { SeriesLine } from "@/components/SeriesLine";
 import { TurnBanner } from "@/components/TurnBanner";
 import { AnnouncementToast } from "@/components/AnnouncementToast";
 import { useAnnouncement } from "@/hooks/useAnnouncement";
@@ -22,6 +24,14 @@ export function TvScreen({ initial, readOnly = false }: { initial: MatchDTO; rea
   const state = useMemo(() => replay(game, setupFromMatch(match), match.throws), [game, match]);
   const { announcement, dismiss } = useAnnouncement(match, state, game);
   const [chrome, setChrome] = useState(true);
+
+  // Starter noen neste leg eller en omkamp mens vi viser denne kampen, følger skjermen med
+  const router = useRouter();
+  const hadNext = initial.next !== null;
+  const next = match.next;
+  useEffect(() => {
+    if (next && !hadNext) router.replace(readOnly ? `/tv/${next.code}` : `/kamp/${next.id}/vis`);
+  }, [next, hadNext, readOnly, router]);
 
   // Skjul knappene etter litt, vis dem igjen ved bevegelse/trykk
   useEffect(() => {
@@ -48,6 +58,7 @@ export function TvScreen({ initial, readOnly = false }: { initial: MatchDTO; rea
         </div>
       )}
       <TurnBanner match={match} state={state} size="tv" />
+      <SeriesLine match={match} size="tv" />
       <div className="min-h-0 flex-1">
         <ui.TvBoard match={match} state={state} />
       </div>
