@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { z } from "zod";
-import { getGame } from "@/games";
+import { isGameType } from "@/games";
 import { memberRole } from "@/lib/groups";
 import { canScore, getMatch } from "@/lib/matches";
 import { requireUser } from "@/lib/session";
@@ -16,7 +16,14 @@ export default async function MatchPage({ params }: PageProps<"/kamp/[id]">) {
   const match = await getMatch(id);
   const role = match && (await memberRole(match.groupId, user.id));
   if (!match || !role) notFound();
-  getGame(match.gameType);
+  if (!isGameType(match.gameType)) {
+    return (
+      <div className="mx-auto max-w-md py-10 text-center">
+        <h1 className="text-2xl font-bold">Kamp #{match.number}</h1>
+        <p className="mt-2 text-muted">Denne kampen er spilt med et spill som ikke finnes i appen lenger, så tavla kan ikke vises.</p>
+      </div>
+    );
+  }
   return (
     <MatchScreen
       key={match.id} initial={match}

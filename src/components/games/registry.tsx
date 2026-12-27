@@ -1,6 +1,7 @@
 import type { ComponentType } from "react";
-import type { BaseGameState } from "@/games/core/types";
+import type { BaseGameState, Dart } from "@/games/core/types";
 import { closedCount, type MickeyState } from "@/games/mickey-mouse/rules";
+import { suggestCheckout } from "@/games/x01/checkout";
 import type { X01State } from "@/games/x01/rules";
 import type { MatchDTO } from "@/lib/match-types";
 import { Keypad, type KeypadProps } from "../Keypad";
@@ -19,6 +20,8 @@ export interface GameUi {
   Keypad: ComponentType<KeypadProps>;
   /** Tallet som vises ved «kaster nå», f.eks. poeng igjen */
   turnScore?(state: BaseGameState): number;
+  /** Forslag til piler som avslutter kampen i denne runden */
+  checkout?(state: BaseGameState): Dart[] | null;
   /** Kort stilling per lag, f.eks. for delingssiden og OG-bildet */
   scoreText(state: BaseGameState, teamIndex: number): string;
   /** Hva stillingen betyr, f.eks. «felt lukket» eller «poeng igjen» */
@@ -39,6 +42,10 @@ const x01Ui: GameUi = {
   TvBoard: (p) => <X01TvBoard {...p} state={p.state as X01State} />,
   Keypad: X01Keypad,
   turnScore: (s) => (s as X01State).teams[s.turn.teamIndex].remaining,
+  checkout: (s) => {
+    const { teams, turn, straightOut } = s as X01State;
+    return suggestCheckout(teams[turn.teamIndex].remaining, 3 - turn.dartIndex, straightOut);
+  },
   scoreText: (s, i) => String((s as X01State).teams[i].remaining),
   scoreLabel: "poeng igjen",
 };

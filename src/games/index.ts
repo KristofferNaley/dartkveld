@@ -25,6 +25,11 @@ export function getGame(type: string): Game<BaseGameState> {
   return game as unknown as Game<BaseGameState>;
 }
 
+/** Navnet på spillet, også for spilltyper som er fjernet fra appen (f.eks. fra en gammel backup). */
+export function gameName(type: string): string {
+  return isGameType(type) ? GAMES[type].name : "Utgått spill";
+}
+
 export function isGameType(type: string): type is GameType {
-  return type in GAMES;
+  return Object.hasOwn(GAMES, type);
 }

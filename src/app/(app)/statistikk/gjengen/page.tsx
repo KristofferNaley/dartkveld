@@ -1,13 +1,15 @@
 import Link from "next/link";
 import { PageTitle } from "@/components/ui";
-import { fmtMpr, fmtPct, StatsTabs } from "@/components/stats/StatsViews";
+import { fmtMpr, fmtPct, GamePills, parseStatGame, STAT_GAMES, statHref, StatsTabs } from "@/components/stats/StatsViews";
+import { fmtAvg } from "@/components/stats/X01StatsView";
 import { BULL } from "@/games/core/types";
 import { mickeyMouse } from "@/games/mickey-mouse/rules";
 import { formatDate } from "@/lib/format";
 import { requireGroup } from "@/lib/groups";
 import { requireUser } from "@/lib/session";
 import { gangTable, latestEvening, titles, type GangRow } from "@/lib/stats/compute";
-import { loadStatsData } from "@/lib/stats/queries";
+import { loadStatsData, loadX01Data } from "@/lib/stats/queries";
+import { x01GangTable, x01Visits } from "@/lib/stats/x01";
 
 export const metadata = { title: "Gjengen" };
 
@@ -25,8 +27,19 @@ const MEDALS = ["🥇", "🥈", "🥉"];
 export default async function GangPage({ searchParams }: PageProps<"/statistikk/gjengen">) {
   const me = await requireUser("/statistikk/gjengen");
   const sp = await searchParams;
-  const sort: SortKey = typeof sp.sort === "string" && sp.sort in SORTS ? (sp.sort as SortKey) : "mpr";
+  const game = parseStatGame(sp.spill);
   const group = await requireGroup(me.id);
+  if (game !== "mickey") {
+    return (
+      <div>
+        <PageTitle sub={`${group.name} · ${STAT_GAMES[game]} · bare innloggede spillere`}>Statistikk</PageTitle>
+        <StatsTabs active="gjengen" game={game} />
+        <GamePills path="/statistikk/gjengen" game={game} />
+        <X01Gang game={game} groupId={group.id} meId={me.id} />
+      </div>
+    );
+  }
+  const sort: SortKey = typeof sp.sort === "string" && sp.sort in SORTS ? (sp.sort as SortKey) : "mpr";
   const data = await loadStatsData(mickeyMouse.type, group.id);
   const rows = [...gangTable(data.users, data.darts, data.matches)].sort((a, b) => SORTS[sort].value(b) - SORTS[sort].value(a));
   const evening = latestEvening(data.users, data.darts);
@@ -35,7 +48,8 @@ export default async function GangPage({ searchParams }: PageProps<"/statistikk/
   return (
     <div>
       <PageTitle sub={`${group.name} · ${mickeyMouse.name} · bare innloggede spillere`}>Statistikk</PageTitle>
-      <StatsTabs active="gjengen" />
+      <StatsTabs active="gjengen" game="mickey" />
+      <GamePills path="/statistikk/gjengen" game="mickey" />
 
       {rows.length === 0 ? (
         <p className="rounded-2xl border border-line bg-panel p-6 text-center text-muted">Ingen kast registrert ennå.</p>
@@ -121,6 +135,56 @@ export default async function GangPage({ searchParams }: PageProps<"/statistikk/
           </p>
         </div>
       )}
+    </div>
+  );
+}
+
+async function X01Gang({ game, groupId, meId }: { game: "501" | "301"; groupId: string; meId: string }) {
+  const data = await loadX01Data(game, groupId);
+  const rows = x01GangTable(data.users, x01Visits(data.matches), data.matches);
+  if (rows.length === 0) {
+    return <p className="rounded-2xl border border-line bg-panel p-6 text-center text-muted">Ingen kast registrert i {game} ennå.</p>;
+  }
+  const head = ["Snitt", "Første 9", "Høyeste runde", "Utsjekk", "180", "Kamper", "Seire", "Seiersandel"];
+  return (
+    <div className="space-y-4">
+      <section className="overflow-x-auto rounded-2xl border border-line bg-panel">
+        <table className="w-full whitespace-nowrap text-sm">
+          <thead>
+            <tr className="border-b border-line text-left text-muted">
+              <th className="px-3 py-2.5 font-medium">#</th>
+              <th className="px-3 py-2.5 font-medium">Spiller</th>
+              {head.map((h) => (
+                <th key={h} className="px-3 py-2.5 text-right font-medium">{h}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r, i) => (
+              <tr key={r.user.id} className={`border-b border-line/60 last:border-0 ${r.user.id === meId ? "bg-accent/10" : ""}`}>
+                <td className="px-3 py-2.5 text-muted tabular">{i + 1}</td>
+                <td className="px-3 py-2.5 font-medium">
+                  <Link href={statHref(r.user.id === meId ? "/statistikk" : `/statistikk/spiller/${r.user.id}`, game)} className="hover:text-accent">
+                    {r.user.name}
+                  </Link>
+                </td>
+                <td className="px-3 py-2.5 text-right font-bold tabular">{r.visits ? fmtAvg(r.average) : "–"}</td>
+                <td className="px-3 py-2.5 text-right tabular">{r.visits ? fmtAvg(r.firstNine) : "–"}</td>
+                <td className="px-3 py-2.5 text-right tabular">{r.best?.points ?? "–"}</td>
+                <td className="px-3 py-2.5 text-right tabular">{r.bestCheckout?.points ?? "–"}</td>
+                <td className="px-3 py-2.5 text-right tabular">{r.max180}</td>
+                <td className="px-3 py-2.5 text-right tabular">{r.matches}</td>
+                <td className="px-3 py-2.5 text-right tabular">{r.wins}</td>
+                <td className="px-3 py-2.5 text-right tabular">{r.matches ? fmtPct(r.winRate) : "–"}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
+      <p className="text-xs text-muted">
+        Snitt = poeng per tre piler, der en bust teller som tre piler uten poeng. Utsjekk er høyeste runde som vant en kamp. Dobbel ut og rett ut er slått sammen.
+        Gjester er ikke med.
+      </p>
     </div>
   );
 }

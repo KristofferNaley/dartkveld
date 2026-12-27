@@ -5,6 +5,7 @@ const TONE_STYLE: Record<Tone, { bg: string; border: string }> = {
   roast: { bg: "#3b0d16", border: "#f43f5e" },
   wasted: { bg: "#3a2408", border: "#fb923c" },
   meh: { bg: "#1f2937", border: "#94a3b8" },
+  single: { bg: "#0b3326", border: "#34d399" },
   good: { bg: "#0b3326", border: "#34d399" },
   great: { bg: "#3a2a00", border: "#f5b301" },
   bust: { bg: "#3b0d16", border: "#f43f5e" },

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { SELECTABLE_GAME_TYPES } from "@/games";
+import { LEGS_TO_WIN } from "./series";
 
 export const dartSchema = z.object({
   // 0–20, 25 (bull), 102/103 (dobbel-/trippelringen). Spillet validerer hvilke felt som teller.
@@ -34,6 +35,7 @@ export const newPlayerSchema = z.union([
 export const newMatchSchema = z
   .object({
     gameType: z.enum(SELECTABLE_GAME_TYPES),
+    legsToWin: z.union(LEGS_TO_WIN.map((n) => z.literal(n))).default(1),
     teams: z
       .array(z.object({ players: z.array(newPlayerSchema).min(1, "Hvert lag trenger minst én spiller").max(8) }))
       .min(2, "Velg minst 2 lag")

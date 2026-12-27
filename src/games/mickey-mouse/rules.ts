@@ -109,10 +109,14 @@ export function hitsFor(dart: Dart): Hit[] {
   return onNumber > 0 ? [{ field, marks: onNumber }, { field: ringField, marks: 1 }] : [{ field: ringField, marks: 1 }];
 }
 
-/** Treff pila ville gitt på et åpent felt, uten å regne med lukking. Brukes av statistikken. */
+/**
+ * Hva pila er verdt i statistikken, uten å regne med lukking. Samme pil gir alltid det samme:
+ * T20 er 3 enten treffene gikk på 20 eller på Trippel, så taktikk påvirker ikke snittet.
+ */
 export function rawMarks(dart: Dart): number {
   try {
-    return hitsFor(dart).reduce((n, h) => n + h.marks, 0);
+    const marks = hitsFor(dart).reduce((n, h) => n + h.marks, 0);
+    return dart.ring ? dart.multiplier : marks;
   } catch {
     return 0;
   }

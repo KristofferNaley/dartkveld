@@ -200,5 +200,5 @@ export function useScoring(initial: MatchDTO, feed: MatchFeed = defaultFeed) {
     );
   }, [accept, feed, initial.id]);
 
-  return { match, confirmed, state, game, throwDarts, undo, error, syncing: queue.length > 0, offline, waiting: countDarts(queue) };
+  return { refresh, match, confirmed, state, game, throwDarts, undo, error, syncing: queue.length > 0, offline, waiting: countDarts(queue) };
 }

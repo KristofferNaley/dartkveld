@@ -33,6 +33,14 @@ describe("rundemeldinger", () => {
     expect(announce([d(20), d(20), d(20)])?.tone).toBe("great");
   });
 
+  it("teller piler, ikke hvor mye hver pil var verdt", () => {
+    const t20: Dart = { field: 20, multiplier: 3 };
+    expect(announce([t20, miss, miss])?.tone).toBe("single");
+    expect(announce([{ field: 25, multiplier: 2 }, miss, miss])?.tone).toBe("single");
+    expect(announce([t20, d(19), miss])?.tone).toBe("good");
+    expect(announce([t20, { field: 19, multiplier: 3 }, d(18)])?.tone).toBe("great");
+  });
+
   it("treff på et felt laget har lukket regnes ikke som treff", () => {
     expect(announce([d(20), d(20), d(20), miss, miss, miss, d(20), d(20), miss])?.tone).toBe("wasted");
   });

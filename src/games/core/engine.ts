@@ -19,16 +19,17 @@ export function playerForRound(setup: MatchSetup, teamIndex: number, round: numb
 }
 
 export function firstTurn(setup: MatchSetup): TurnPosition {
-  return { round: 0, teamIndex: 0, dartIndex: 0, playerId: playerForRound(setup, 0, 0) };
+  const teamIndex = setup.startTeam ?? 0;
+  return { round: 0, teamIndex, dartIndex: 0, playerId: playerForRound(setup, teamIndex, 0) };
 }
 
-/** Neste posisjon etter én pil: tre piler per lag, så neste lag, så ny runde. */
+/** Neste posisjon etter én pil: tre piler per lag, så neste lag. Ny runde når turen er tilbake hos laget som startet. */
 export function advanceTurn(setup: MatchSetup, turn: TurnPosition, dartsPerTurn = 3): TurnPosition {
   if (turn.dartIndex + 1 < dartsPerTurn) {
     return { ...turn, dartIndex: turn.dartIndex + 1 };
   }
   const teamIndex = (turn.teamIndex + 1) % setup.teams.length;
-  const round = teamIndex === 0 ? turn.round + 1 : turn.round;
+  const round = teamIndex === (setup.startTeam ?? 0) ? turn.round + 1 : turn.round;
   return { round, teamIndex, dartIndex: 0, playerId: playerForRound(setup, teamIndex, round) };
 }
 
@@ -39,6 +40,8 @@ export function validateSetup(game: Game, setup: MatchSetup): void {
   if (setup.teams.length > game.maxTeams) {
     throw new GameRuleError(`${game.name} tillater maks ${game.maxTeams} lag`);
   }
+  const start = setup.startTeam ?? 0;
+  if (!Number.isInteger(start) || start < 0 || start >= setup.teams.length) throw new GameRuleError("Ugyldig startlag");
   for (const team of setup.teams) {
     if (team.players.length === 0) throw new GameRuleError(`Laget «${team.name}» har ingen spillere`);
   }

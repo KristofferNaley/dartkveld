@@ -1,5 +1,6 @@
 // Serialiserbare typer som deles mellom server og klient.
 import type { Dart, MatchSetup } from "@/games/core/types";
+import type { Series } from "./series";
 
 export interface MatchPlayerDTO {
   id: string;
@@ -22,7 +23,8 @@ export interface MatchDTO {
   /** Kampkode som lar en TV vise kampen på /tv */
   code: string;
   gameType: string;
-  status: "active" | "finished";
+  /** «abandoned»: avsluttet uten vinner */
+  status: "active" | "finished" | "abandoned";
   /** Null når den som opprettet kampen er slettet */
   ownerId: string | null;
   /** Navnet til den som opprettet kampen */
@@ -31,6 +33,12 @@ export interface MatchDTO {
   createdAt: string;
   finishedAt: string | null;
   teams: MatchTeamDTO[];
+  /** Laget som kaster først (0-basert) */
+  startTeam: number;
+  /** Stillingen i leg, eller null for en enkeltkamp */
+  series: Series | null;
+  /** Neste leg eller omkamp, når den er startet */
+  next: { id: string; code: string } | null;
   /** Alle kast i rekkefølge. Klienten utleder kampstate med samme spillmodul som serveren. */
   throws: Dart[];
   /** Id-en til siste kast. Angre peker på den, så et nytt forsøk aldri fjerner et annet kast. */
@@ -39,8 +47,9 @@ export interface MatchDTO {
   version: string;
 }
 
-export function setupFromMatch(m: Pick<MatchDTO, "teams">): MatchSetup {
+export function setupFromMatch(m: Pick<MatchDTO, "teams" | "startTeam">): MatchSetup {
   return {
+    startTeam: m.startTeam,
     teams: m.teams.map((t) => ({ id: t.id, name: t.name, players: t.players.map((p) => ({ id: p.id, name: p.name })) })),
   };
 }

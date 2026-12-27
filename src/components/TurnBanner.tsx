@@ -20,12 +20,19 @@ export function lastCompletedTurn(state: BaseGameState): LoggedDart[] {
 /** Hvem kaster nå, og pilene så langt i runden. size="tv" gir storskjermversjon. */
 export function TurnBanner({ match, state, size = "compact" }: { match: MatchDTO; state: BaseGameState; size?: "compact" | "tv" }) {
   const tv = size === "tv";
+  if (match.status === "abandoned") {
+    return (
+      <div className={`rounded-2xl bg-white/[0.06] text-center font-black text-muted ${tv ? "py-[1.5vh] text-[clamp(1.5rem,6vh,7rem)]" : "p-4 text-xl"}`}>
+        Avsluttet uten vinner
+      </div>
+    );
+  }
   if (state.finished && state.winnerTeamIndex !== null) {
     const w = state.winnerTeamIndex;
     return (
       <div className={`rounded-2xl text-center ${tv ? "py-[1.5vh]" : "border border-line bg-panel p-4"}`} style={{ background: `${teamColor(w)}22` }}>
         <div className={tv ? "text-[clamp(1.5rem,7vh,8rem)] font-black" : "text-2xl font-black"} style={{ color: teamColor(w) }}>
-          🏆 {teamPlayers(match.teams[w])} vant!
+          🏆 {teamPlayers(match.teams[w])} vant{match.series ? ` leg ${match.series.leg}` : ""}!
         </div>
       </div>
     );
@@ -38,6 +45,7 @@ export function TurnBanner({ match, state, size = "compact" }: { match: MatchDTO
   const showPlayer = player !== match.teams[teamIndex].name;
   const slots = [0, 1, 2].map((i) => darts[i]);
   const score = getGameUi(match.gameType).turnScore?.(state);
+  const checkout = getGameUi(match.gameType).checkout?.(state);
 
   // Med poengsum i banneret er det trangt på mobil. Navnet på den som kaster er viktigst.
   const onlyPlayer = !tv && score !== undefined && showPlayer;
@@ -53,7 +61,13 @@ export function TurnBanner({ match, state, size = "compact" }: { match: MatchDTO
           <span style={{ color }}>{onlyPlayer ? player : match.teams[teamIndex].name}</span>
           {showPlayer && !onlyPlayer && <span className="text-white"> · {player}</span>}
         </div>
-        {!tv && previous.length > 0 && (
+        {checkout && (
+          <div className={`truncate font-bold text-accent ${tv ? "text-[clamp(1rem,3.4vh,3.8rem)] leading-tight" : "mt-0.5 text-sm"}`}>
+            {tv && "Utsjekk: "}
+            {checkout.map((d) => formatDart(d)).join(" · ")}
+          </div>
+        )}
+        {!tv && !checkout && previous.length > 0 && (
           <div className="mt-0.5 truncate text-xs text-muted">
             Forrige: {previous.some((d) => d.bust) && <span className="font-bold text-danger">Bust · </span>}
             {playerName(match, previous[0].playerId)} {previous.map((d) => formatDart(d)).join(", ")}
