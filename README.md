@@ -1,6 +1,33 @@
+<p align="center">
+  <img src="docs/profil/banner.svg" alt="Dartkveld: før poeng på mobilen, vis tavla på TV-en" width="100%">
+</p>
+
 # Dartkveld
 
 Dart-app for vennegjengen. Før poeng på mobilen og vis tavla på TV-en (AirPlay eller nettleser). Appen har Mickey Mouse, 501 og 301, og er bygget slik at flere spill (f.eks. Around the Clock) kan legges til.
+
+<p align="center">
+  <img src="docs/skjermbilder/mobil-mickey-mouse.png" alt="Poengføring i Mickey Mouse på mobil" width="30%">
+  &nbsp;&nbsp;
+  <img src="docs/skjermbilder/mobil-501.png" alt="Poengføring i 501 på mobil" width="30%">
+</p>
+<p align="center">
+  <img src="docs/skjermbilder/tv-mickey-mouse.png" alt="Tavla for Mickey Mouse på TV" width="80%">
+</p>
+
+Skjermbildene viser oppdiktede spillere.
+
+## Hva appen gjør
+
+- **Lag og gjester:** to til åtte lag per kamp, med registrerte brukere eller gjester uten konto.
+- **TV uten innlogging:** åpne `/tv` og skriv inn kampkoden på fem tegn. Tavla oppdateres hvert andre sekund.
+- **Tåler dårlig nett:** mister telefonen dekningen midt i en kamp, sendes kastene når nettet er tilbake.
+- **Angre:** ta bort så mange kast du vil, også etter at kampen er ferdig.
+- **Grupper:** hver gjeng har egne kamper og egen statistikk. Nye medlemmer kommer inn med invitasjonslenke.
+- **Deling:** ferdige kamper får en offentlig resultatside med forhåndsbilde for Messenger og iMessage.
+- **Hjemskjerm:** appen kan legges på hjemskjermen på iPhone og Android.
+
+Spillereglene står nederst: [501 og 301](#501--og-301-regler) og [Mickey Mouse](#mickey-mouse-regler-slik-de-er-implementert).
 
 **Stack:** Next.js 16 (App Router, standalone), Better Auth (e-post og passord), PostgreSQL med Drizzle ORM, Tailwind CSS 4 og Vitest.
 
@@ -8,13 +35,20 @@ Dart-app for vennegjengen. Før poeng på mobilen og vis tavla på TV-en (AirPla
 
 Appen er laget for å koble seg til en **eksisterende PostgreSQL-server** (14 eller nyere) som kjører i Docker på samme vert. Den har ingen egen database-container.
 
-1. Opprett en rolle og en database på Postgres-serveren (her heter containeren `postgres`):
+1. Hent koden:
+
+   ```bash
+   git clone https://github.com/KristofferNaley/dartkveld.git
+   cd dartkveld
+   ```
+
+2. Opprett en rolle og en database på Postgres-serveren (her heter containeren `postgres`):
 
    ```bash
    docker exec -it postgres psql -U postgres -c "create role dart login password 'velg-et-passord'" -c "create database dart owner dart"
    ```
 
-2. Fyll inn `.env`:
+3. Fyll inn `.env`:
 
    ```bash
    cp .env.example .env
@@ -23,13 +57,15 @@ Appen er laget for å koble seg til en **eksisterende PostgreSQL-server** (14 el
 
    Sett `DATABASE_URL=postgres://dart:velg-et-passord@postgres:5432/dart`, og `DB_NETWORK` til Docker-nettverket der Postgres ligger (standard `backend`).
 
-3. Start appen:
+4. Start appen:
 
    ```bash
    docker compose up -d --build
    ```
 
 Appen svarer på <http://localhost:3014>, eller porten du setter i `APP_PORT`. Migrasjonene kjøres automatisk mot databasen hver gang app-containeren starter, så tabellene lages første gang. Registrering krever en invitasjonslenke fra en gruppe (se under). Bare den aller første brukeren kan registrere seg uten. Vil du stenge helt, sett `DISABLE_SIGNUP=true` og kjør `docker compose up -d`.
+
+Oppdater til siste versjon med `git pull && docker compose up -d --build`. Ta gjerne [backup](#backup-av-databasen) først, siden nye migrasjoner kjøres ved oppstart.
 
 Kjører Postgres utenfor Docker, kan `DATABASE_URL` peke på `host.docker.internal` eller en IP i stedet. Da kan du fjerne `db`-nettverket fra `docker-compose.yml`.
 
@@ -104,15 +140,21 @@ src/
   components/games/      Tavlekomponenter per spill (kompakt + TV)
   lib/matches.ts         Kamptjeneste: lasting, kast/angre i transaksjon, deling, statistikk
   lib/live/feed.ts       Live-oppdatering (polling hvert 2. sek, kan byttes til SSE)
+  lib/stats/             Statistikk regnet ut fra kastene, med tester
+  db/                    Drizzle-skjema og tilkobling
   hooks/                 useScoring (optimistisk kø), useLiveMatch, useWakeLock
   app/
-    (app)/               Innlogget app: forside, ny kamp, kamp, historikk, profil, grupper, hjelp, admin
+    (app)/               Innlogget app: forside, ny kamp, kamp, historikk, statistikk, profil,
+                         grupper, hjelp, admin. Også innlogging, registrering og bli-med/[kode]
     (tv)/kamp/[id]/vis   Visningsmodus for storskjerm (innlogget medlem)
     (tv)/tv, tv/[code]   Visning på TV med kampkode, uten innlogging (skrivebeskyttet)
     r/[token]            Offentlig resultatside + OG-bilde
     api/kamper/[id]      GET (polling, medlemmer), POST kast, POST angre
     api/tv/[code]        GET (polling uten innlogging, nøkkel = kampkoden)
+    api/helse            Helsesjekk for containeren
     manifest.ts, icon*   Webapp-manifest og ikoner (hjemskjerm på iPhone og Android)
+drizzle/                 Databasemigrasjoner
+docs/                    Grafisk profil og skjermbilder til denne siden
 ```
 
 ### Grupper, invitasjoner og kampkode
@@ -120,7 +162,6 @@ src/
 - Kamper, spillere og statistikk hører til en **gruppe** (`group`, `group_member`, `group_invite`, `match.group_id`). Alle innloggede kan lage grupper og blir admin i dem. En bruker kan være med i flere, og den aktive gruppa ligger i en cookie (`dart_gruppe`).
 - **Invitasjonslenke** `/bli-med/<kode>`. Registrering krever en gyldig kode (headeren `x-invite-code` sjekkes i en Better Auth-hook i `src/lib/auth.ts`). Gruppeadmin kan lage ny lenke, som gjør den gamle ugyldig.
 - Hver kamp har en **kampkode** på fem tegn (`match.code`). `/tv` tar imot koden og viser kampen uten innlogging. Koden gir bare visning, og polling går via `/api/tv/<kode>` som aldri sender ut delingslenken. Å føre poeng krever innlogging og at man er deltaker eller eier.
-- Migrasjon 0005 flyttet alle eksisterende brukere og kamper inn i gruppa «Dartkveld».
 
 ### Admin
 
